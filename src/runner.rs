@@ -132,7 +132,7 @@ pub fn run(
             } else {
                 let desired = Rect {
                     pos: Vec2 { x, y },
-                    size: Vec2 { x: 200, y: 100 },
+                    size: Vec2 { x: 200, y: 116 },
                 };
                 let desk_size = VideoMode::desktop_mode();
                 let desk_rect = Rect {
@@ -142,7 +142,7 @@ pub fn run(
                         y: desk_size.height as i32,
                     },
                 };
-                let put_rect = rect_ensure_within(desired, desk_rect, Vec2 { x: 16, y: 32 });
+                let put_rect = rect_ensure_within(desired, desk_rect, Vec2 { x: 12, y: 36 });
                 let mut rw = RenderWindow::new(
                     (put_rect.size.x as u32, put_rect.size.y as u32),
                     "",
