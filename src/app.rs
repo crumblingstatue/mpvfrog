@@ -105,6 +105,7 @@ impl App {
         }
         core.start_scan();
         let mut ui: ui::Ui = Default::default();
+        ui.configure();
         ui.recalc_filt_entries(&core);
         ui.apply_colorix_theme(core.cfg.theme.as_ref(), ctx);
         let tray_handle = match zbus::block_on(AppTray::establish()) {

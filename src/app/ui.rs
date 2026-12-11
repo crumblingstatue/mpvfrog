@@ -687,6 +687,12 @@ impl Ui {
             ));
         }
     }
+
+    pub(crate) fn configure(&mut self) {
+        self.file_dialog.config_mut().default_folder_icon = "📁".into();
+        self.file_dialog.config_mut().device_icon = "💽".into();
+        self.file_dialog.config_mut().labels.open_button = "📂 Open".into();
+    }
 }
 
 fn volume_label(vol: u8) -> &'static str {
