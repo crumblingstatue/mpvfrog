@@ -25,6 +25,18 @@ struct CtxMenuWin {
     sf_egui: SfEgui,
 }
 
+// Make sure the right system fonts are selected
+fn ensure_fonts_resolved(ctx: &egui::Context) {
+    ctx.fonts_mut(|f| {
+        f.layout_no_wrap(
+            // Make sure both color emoji and regular numeric glyphs are selected first
+            "1❤️".into(),
+            egui::FontId::proportional(1.0),
+            egui::Color32::WHITE,
+        )
+    });
+}
+
 pub fn run(
     title: &str,
     mut instance_listener: Option<existing_instance::Listener>,
@@ -54,6 +66,7 @@ pub fn run(
     sf_egui
         .context()
         .add_font_provider(sys_font_provider.clone());
+    ensure_fonts_resolved(sf_egui.context());
     let mut app = match App::new(sf_egui.context(), &args, cfg) {
         Ok(app) => app,
         Err(e) => {
@@ -147,6 +160,7 @@ pub fn run(
                 sf_egui
                     .context()
                     .add_font_provider(sys_font_provider.clone());
+                ensure_fonts_resolved(sf_egui.context());
                 app.ui
                     .apply_colorix_theme(app.core.cfg.theme.as_ref(), sf_egui.context());
                 tray_popup_win = Some(CtxMenuWin { rw, sf_egui });
