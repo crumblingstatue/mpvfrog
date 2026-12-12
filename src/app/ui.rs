@@ -400,15 +400,19 @@ impl Ui {
             ui.group(|ui| {
                 match core
                     .mpv_handler
-                    .ipc(|b| (b.observed.volume, b.observed.mute))
+                    .ipc(|b| (b.observed.volume, b.observed.volume_max, b.observed.mute))
                 {
-                    Some((mut vol, mute)) => {
-                        let label = if mute { "🔇" } else { volume_label(vol) };
+                    Some((mut vol, vol_max, mute)) => {
+                        let label = if mute {
+                            "🔇"
+                        } else {
+                            volume_label(vol, vol_max)
+                        };
                         if ui.label(label).clicked() {
                             core.mpv_handler.toggle_mute();
                         }
                         ui.style_mut().spacing.slider_width = 160.0;
-                        let re = ui.add(egui::Slider::new(&mut vol, 0..=150));
+                        let re = ui.add(egui::Slider::new(&mut vol, 0..=vol_max));
                         if re.changed() {
                             core.mpv_handler
                                 .ipc(|b| b.set_volume(vol))
@@ -416,7 +420,7 @@ impl Ui {
                         }
                     }
                     None => {
-                        ui.label(volume_label(core.cfg.volume));
+                        ui.label(volume_label(core.cfg.volume, 150));
                         ui.add(egui::Slider::new(&mut core.cfg.volume, 0..=150));
                     }
                 }
@@ -695,13 +699,16 @@ impl Ui {
     }
 }
 
-fn volume_label(vol: u8) -> &'static str {
-    match vol {
-        0 => "🔇",
-        1..40 => "🔈",
-        40..80 => "🔉",
-        80..120 => "🔊",
-        120.. => "📣",
+fn volume_label(vol: u8, max: u8) -> &'static str {
+    if vol == 0 || max == 0 {
+        return "🔇";
+    }
+    let ratio = vol as f64 / max as f64;
+    match ratio {
+        0.0..0.3 => "🔈",
+        0.3..0.6 => "🔉",
+        0.6..0.8 => "🔊",
+        _ => "📣",
     }
 }
 

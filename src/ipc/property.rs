@@ -70,6 +70,7 @@ macro_rules! decl_properties {
 
 decl_properties! {
     Volume, "volume", f64;
+    VolumeMax, "volume-max", f64;
     Speed, "speed", f64;
     Pause, "pause", bool;
     Mute, "mute", bool;

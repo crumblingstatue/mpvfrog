@@ -33,6 +33,7 @@ pub struct Bridge {
 pub struct Properties {
     pub paused: bool,
     pub volume: u8,
+    pub volume_max: u8,
     pub speed: f64,
     pub duration: f64,
     pub time_pos: f64,
@@ -67,6 +68,7 @@ impl Bridge {
         };
         this.observe_property::<property::Speed>()?;
         this.observe_property::<property::Volume>()?;
+        this.observe_property::<property::VolumeMax>()?;
         this.observe_property::<property::TimePos>()?;
         this.observe_property::<property::Duration>()?;
         this.observe_property::<property::AbLoopA>()?;
@@ -162,6 +164,7 @@ impl Bridge {
         match name {
             property::Speed::NAME => self.observed.speed = data.as_f64()?,
             property::Volume::NAME => self.observed.volume = data.as_f64()? as u8,
+            property::VolumeMax::NAME => self.observed.volume_max = data.as_f64()? as u8,
             property::Duration::NAME => self.observed.duration = data.as_f64()?,
             property::TimePos::NAME => self.observed.time_pos = data.as_f64()?,
             property::AbLoopA::NAME => self.observed.ab_loop_a = data.as_f64(),
