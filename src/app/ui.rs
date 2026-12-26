@@ -132,6 +132,10 @@ impl Ui {
                     .on_hover_text("Focus currently playing song in playlist")
                     .clicked()
                 {
+                    if let Some(idx) = self.index_of_selected_song_in_filtered(core) {
+                        self.playlist_scroll_to_y =
+                            Some(playlist_row_y_pos(idx, playlist_row_h(ui)));
+                    }
                     self.focus_on = Some(core.selected_song);
                 }
                 if ui.button("🖥️ Mpv console").clicked() {
@@ -289,7 +293,7 @@ impl Ui {
     }
 
     fn central_panel_ui(&mut self, core: &mut Core, ui: &mut egui::Ui, modal: &mut ModalPopup) {
-        let row_h = ui.text_style_height(&egui::TextStyle::Body);
+        let row_h = playlist_row_h(ui);
         let mut scroll_area = ScrollArea::vertical()
             .max_height(200.0)
             .auto_shrink([false; 2])
@@ -357,18 +361,8 @@ impl Ui {
         });
 
         if self.filter_changed || core.song_change {
-            if let Some(i) = self
-                .filtered_entries
-                .iter()
-                .position(|en| *en == core.selected_song)
-            {
-                // Try to nudge the position a little bit towards the center
-                // so it's not at the very top
-                let y_off = row_h * 2.0;
-                // Row height + spacing
-                // FIXME: Hacky hardcoded number
-                let real_row_h = row_h + 4.0;
-                self.playlist_scroll_to_y = Some(i as f32 * real_row_h - y_off);
+            if let Some(idx) = self.index_of_selected_song_in_filtered(core) {
+                self.playlist_scroll_to_y = Some(playlist_row_y_pos(idx, row_h));
             } else {
                 self.playlist_scroll_to_y = Some(0.0);
             }
@@ -687,6 +681,12 @@ impl Ui {
         self.filter_changed = false;
         core.song_change = false;
     }
+
+    fn index_of_selected_song_in_filtered(&self, core: &Core) -> Option<usize> {
+        self.filtered_entries
+            .iter()
+            .position(|en| *en == core.selected_song)
+    }
     pub fn apply_colorix_theme(&mut self, theme: Option<&[[u8; 3]; 12]>, ctx: &Context) {
         if let Some(theme) = theme {
             self.colorix = Some(Colorix::global(
@@ -701,6 +701,10 @@ impl Ui {
         self.file_dialog.config_mut().device_icon = "💽".into();
         self.file_dialog.config_mut().labels.open_button = "📂 Open".into();
     }
+}
+
+fn playlist_row_h(ui: &egui::Ui) -> f32 {
+    ui.text_style_height(&egui::TextStyle::Body)
 }
 
 fn volume_label(vol: u8, max: u8) -> &'static str {
@@ -725,4 +729,14 @@ impl PlaylistBehavior {
             Self::RepeatPlaylist => "Repeat playlist",
         }
     }
+}
+
+fn playlist_row_y_pos(row: usize, row_h: f32) -> f32 {
+    // Try to nudge the position a little bit towards the center
+    // so it's not at the very top
+    let y_off = row_h * 2.0;
+    // Row height + spacing
+    // FIXME: Hacky hardcoded number
+    let real_row_h = row_h + 4.0;
+    row as f32 * real_row_h - y_off
 }
