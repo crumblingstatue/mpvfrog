@@ -21,17 +21,19 @@ impl MpvConsoleWindow {
             .show(ctx, |ui| {
                 ui.label(HELP);
                 ui.text_edit_singleline(&mut self.cmd_buf);
-                if ctx.input(|inp| inp.key_pressed(egui::Key::Enter))
-                    && let Some((cmd, args)) = self.cmd_buf.split_once(' ')
-                {
-                    match cmd {
-                        "lavfi" => {
-                            core.mpv_handler
-                                .ipc(|ipc| ipc.set_property::<LavfiComplex>(args.into()));
+                if ctx.input(|inp| inp.key_pressed(egui::Key::Enter)) {
+                    if let Some((cmd, args)) = self.cmd_buf.split_once(' ') {
+                        match cmd {
+                            "lavfi" => {
+                                core.mpv_handler
+                                    .ipc(|ipc| ipc.set_property::<LavfiComplex>(args.into()));
+                            }
+                            _ => logln!("Unknown command: {cmd}"),
                         }
-                        _ => logln!("Unknown command: {cmd}"),
+                    } else {
+                        logln!("Need at least one argument. I'm too lazy to make a proper parser.");
                     }
-                };
+                }
                 egui::ScrollArea::vertical()
                     .stick_to_bottom(true)
                     .show(ui, |ui| {
