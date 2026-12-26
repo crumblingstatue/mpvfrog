@@ -32,7 +32,11 @@ impl MpvConsoleWindow {
                         _ => logln!("Unknown command: {cmd}"),
                     }
                 };
-                ui.code(crate::app::LOG.lock().unwrap().as_str());
+                egui::ScrollArea::vertical()
+                    .stick_to_bottom(true)
+                    .show(ui, |ui| {
+                        ui.code(crate::app::LOG.lock().unwrap().as_str());
+                    });
             });
     }
 }
