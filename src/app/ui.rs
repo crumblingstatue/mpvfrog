@@ -365,7 +365,10 @@ impl Ui {
                 // Try to nudge the position a little bit towards the center
                 // so it's not at the very top
                 let y_off = row_h * 2.0;
-                self.playlist_scroll_to_y = Some(i as f32 * (row_h + 3.0) - y_off);
+                // Row height + spacing
+                // FIXME: Hacky hardcoded number
+                let real_row_h = row_h + 4.0;
+                self.playlist_scroll_to_y = Some(i as f32 * real_row_h - y_off);
             } else {
                 self.playlist_scroll_to_y = Some(0.0);
             }
