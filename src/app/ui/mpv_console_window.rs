@@ -10,6 +10,7 @@ pub struct MpvConsoleWindow {
 }
 
 const HELP: &str = "\
+ctrl+enter to run command
 Help:
     lavfi <str> - Set lavfi-complex filter
 ";
@@ -20,9 +21,10 @@ impl MpvConsoleWindow {
             .open(&mut self.open)
             .show(ctx, |ui| {
                 ui.label(HELP);
-                ui.text_edit_singleline(&mut self.cmd_buf);
-                if ctx.input(|inp| inp.key_pressed(egui::Key::Enter)) {
-                    if let Some((cmd, args)) = self.cmd_buf.split_once(' ') {
+                ui.code_editor(&mut self.cmd_buf);
+                if ctx.input(|inp| inp.key_pressed(egui::Key::Enter) && inp.modifiers.ctrl) {
+                    if let Some((cmd, args)) = self.cmd_buf.split_once(|c: char| c.is_whitespace())
+                    {
                         match cmd {
                             "lavfi" => {
                                 core.mpv_handler
