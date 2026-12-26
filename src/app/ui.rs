@@ -360,12 +360,23 @@ impl Ui {
             }
         });
 
-        if self.filter_changed || core.song_change {
-            if let Some(idx) = self.index_of_selected_song_in_filtered(core) {
+        // We are probably interested in the top of the list when filtering, since that's where the
+        // top entries are
+        if self.filter_changed {
+            self.playlist_scroll_to_y = Some(0.0);
+            // Except if the filter is empty, the user probably would like to see the
+            // currently selected song, since they are not filtering anymore
+            if self.filter_string.is_empty()
+                && let Some(idx) = self.index_of_selected_song_in_filtered(core)
+            {
                 self.playlist_scroll_to_y = Some(playlist_row_y_pos(idx, row_h));
-            } else {
-                self.playlist_scroll_to_y = Some(0.0);
             }
+        }
+        // Scroll to the newly playing song when the song changed
+        if core.song_change
+            && let Some(idx) = self.index_of_selected_song_in_filtered(core)
+        {
+            self.playlist_scroll_to_y = Some(playlist_row_y_pos(idx, row_h));
         }
         ui.separator();
         ui.horizontal(|ui| {
