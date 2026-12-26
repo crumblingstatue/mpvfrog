@@ -4,7 +4,7 @@ mod command;
 pub mod property;
 
 use {
-    crate::{logln, util::result_ext::LogErrExt as _},
+    crate::{ipc::property::HrSeekValue, logln, util::result_ext::LogErrExt as _},
     anyhow::Context,
     command::{AudioAdd, AudioRemove, Command, ObserveProperty, SetProperty},
     interprocess::local_socket::{
@@ -46,6 +46,7 @@ pub struct Properties {
     pub playlist_count: u64,
     pub seekable: bool,
     pub mute: bool,
+    pub hr_seek: HrSeekValue,
 }
 
 pub fn sock_path() -> Result<String, VarError> {
@@ -177,6 +178,7 @@ impl Bridge {
             property::Seekable::NAME => self.observed.seekable = data.as_bool()?,
             property::Mute::NAME => self.observed.mute = data.as_bool()?,
             property::Pause::NAME => self.observed.paused = data.as_bool()?,
+            property::HrSeek::NAME => self.observed.hr_seek = HrSeekValue::from_str(data.as_str()?),
             name => logln!("Unhandled property: {} = {}", name, data),
         }
         Some(())
@@ -199,11 +201,15 @@ impl Bridge {
     }
     pub fn add_audio(&mut self, path: &str) -> anyhow::Result<()> {
         self.write_command(AudioAdd(path))?;
-        self.set_property::<property::LavfiComplex>("[aid1] [aid2] amix [ao]".into())
+        self.set_property::<property::LavfiComplex>("[aid1] [aid2] amix [ao]".into())?;
+        // We need precise seeks to avoid desync
+        self.set_property::<property::HrSeek>(HrSeekValue::Yes)
     }
 
     pub fn mix_t1_with_track(&mut self, track: u64) -> anyhow::Result<()> {
         self.set_property::<property::LavfiComplex>(format!("[aid1] [aid{track}] amix [ao]"))?;
+        // We need precise seeks to avoid desync
+        self.set_property::<property::HrSeek>(HrSeekValue::Yes)?;
         Ok(())
     }
 

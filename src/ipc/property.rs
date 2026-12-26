@@ -86,4 +86,37 @@ decl_properties! {
     PlaylistPos, "playlist-pos", u64;
     PlaylistCount, "playlist-count", u64;
     Seekable, "seekable", bool;
+    HrSeek, "hr-seek", HrSeekValue;
+}
+
+#[derive(Default)]
+pub enum HrSeekValue {
+    No,
+    Absolute,
+    #[default]
+    Default,
+    Yes,
+}
+impl HrSeekValue {
+    pub(crate) fn from_str(str: &str) -> Self {
+        match str {
+            "no" => Self::No,
+            "absolute" => Self::Absolute,
+            "default" => Self::Default,
+            "yes" | "always" => Self::Yes,
+            _ => panic!("Invalid value for hr-seek: {str}"),
+        }
+    }
+}
+
+impl PropValue for HrSeekValue {
+    fn to_json(&self) -> serde_json::Value {
+        let s = match self {
+            Self::No => "no",
+            Self::Absolute => "absolute",
+            Self::Default => "default",
+            Self::Yes => "yes",
+        };
+        s.into()
+    }
 }
