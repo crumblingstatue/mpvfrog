@@ -111,9 +111,10 @@ impl Ui {
                 None => eprintln!("BUG: No operation!"),
             }
         }
+        // Update windows first, because central panel can steal input (for hacky reasons)
+        self.windows.update(core, ui, &mut self.colorix);
         egui::Panel::top("top_panel").show(ui, |ui| self.top_panel_ui(core, ui, modal));
         CentralPanel::default().show(ui, |ui| self.central_panel_ui(core, ui, modal));
-        self.windows.update(core, ui, &mut self.colorix);
     }
     fn top_panel_ui(&mut self, core: &mut Core, ui: &mut egui::Ui, modal: &mut ModalPopup) {
         ui.horizontal_centered(|ui| {
