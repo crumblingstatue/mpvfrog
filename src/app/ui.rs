@@ -24,6 +24,7 @@ use {
     },
     fuzzy_matcher::{FuzzyMatcher as _, skim::SkimMatcherV2},
     mpv_console_window::MpvConsoleWindow,
+    std::{path::Path, process::Command},
 };
 
 #[derive(Default)]
@@ -167,6 +168,10 @@ impl Ui {
                         if ui.button("💎 Color theme config").clicked() {
                             self.windows.color_theme.open ^= true;
                             ui.close();
+                        }
+                        ui.separator();
+                        if ui.button("📃 Open config file").clicked() {
+                            xdg_open_path(&crate::config::Config::path());
                         }
                     });
                 ui.separator();
@@ -746,4 +751,8 @@ fn playlist_row_y_pos(row: usize, row_h: f32) -> f32 {
     // FIXME: Hacky hardcoded number
     let real_row_h = row_h + 4.0;
     row as f32 * real_row_h - y_off
+}
+
+fn xdg_open_path(path: &Path) {
+    let _ = Command::new("xdg-open").arg(path).status();
 }
