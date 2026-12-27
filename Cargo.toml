@@ -32,6 +32,7 @@ clap.version = "4.5.37"
 clap.default-features = false
 clap.features = ["std", "help", "usage", "derive"]
 egui_system_font_frog.git = "https://github.com/crumblingstatue/egui_system_font_frog.git"
+globset = "0.4"
 
 [profile.dev]
 debug = "line-tables-only"

@@ -41,6 +41,9 @@ pub struct Config {
     pub egui_zoom_factor: f32,
     #[serde(default = "default_window_size")]
     pub window_size: [u32; 2],
+    /// Excluded file extensions when scanning a folder
+    #[serde(default = "default_excluded_globs")]
+    pub excluded_globs: Vec<String>,
 }
 
 fn default_zoom_factor() -> f32 {
@@ -53,6 +56,10 @@ fn default_window_size() -> [u32; 2] {
 
 fn default_scan_max_depth() -> u8 {
     4
+}
+
+fn default_excluded_globs() -> Vec<String> {
+    vec!["*.jpg".into(), "*.png".into(), "*.txt".into()]
 }
 
 impl Default for Config {
@@ -70,6 +77,7 @@ impl Default for Config {
             scan_max_depth: default_scan_max_depth(),
             egui_zoom_factor: default_zoom_factor(),
             window_size: default_window_size(),
+            excluded_globs: default_excluded_globs(),
         }
     }
 }

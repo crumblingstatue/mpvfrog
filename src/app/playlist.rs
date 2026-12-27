@@ -1,5 +1,6 @@
 use {
     crate::{config::Config, logln},
+    globset::{Glob, GlobSetBuilder},
     std::{
         cmp::Ordering,
         path::{Path, PathBuf},
@@ -43,6 +44,18 @@ impl Playlist {
         let (send, recv) = std::sync::mpsc::channel();
         self.walkdir_recv = Some(recv);
         let max_depth: usize = cfg.scan_max_depth.into();
+        let mut globset_builder = GlobSetBuilder::new();
+        for glob in &cfg.excluded_globs {
+            match Glob::new(glob) {
+                Ok(glob) => {
+                    globset_builder.add(glob);
+                }
+                Err(e) => {
+                    logln!("Failed to parse excluded glob: {e}");
+                }
+            }
+        }
+        let excluded_globs = globset_builder.build().unwrap();
         std::thread::spawn(move || {
             let entries = WalkDir::new(&music_folder)
                 // Make sure we yield files before dirs
@@ -62,14 +75,12 @@ impl Playlist {
             for entry in entries.filter_map(Result::ok) {
                 if entry.file_type().is_file() {
                     let en_path = entry.path();
-                    if let Some(ext) = en_path.extension().and_then(|ext| ext.to_str())
-                        && ["jpg", "png", "txt"]
-                            .into_iter()
-                            .any(|filter_ext| filter_ext == ext)
+                    let path = en_path.strip_prefix(&music_folder).unwrap().to_owned();
+                    if let Some(filename) = path.file_name()
+                        && excluded_globs.is_match(filename)
                     {
                         continue;
                     }
-                    let path = en_path.strip_prefix(&music_folder).unwrap().to_owned();
                     items.push(Item::new(path));
                     // We don't want to send too often, so we use a counter to limit send frequency
                     if counter.is_multiple_of(500) {
