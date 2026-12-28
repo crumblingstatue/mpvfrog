@@ -465,7 +465,6 @@ impl Ui {
         });
         ui.horizontal(|ui| {
             if let Some(mut info) = core.mpv_handler.time_info() {
-                ui.style_mut().spacing.slider_width = ui.available_width() - 160.0;
                 let re = ui.label(format!(
                     "{}/{}",
                     FfmpegTimeFmt(info.pos),
@@ -522,6 +521,7 @@ impl Ui {
                         }
                     });
                 });
+                ui.style_mut().spacing.slider_width = ui.available_width();
                 let seekable = core
                     .mpv_handler
                     .ipc(|b| b.observed.seekable)
