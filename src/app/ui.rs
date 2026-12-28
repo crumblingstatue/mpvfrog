@@ -471,55 +471,7 @@ impl Ui {
                     FfmpegTimeFmt(info.duration)
                 ));
                 re.context_menu(|ui| {
-                    ui.menu_button("A-B loop", |ui| {
-                        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-                        let mut ab_changed = false;
-                        ui.horizontal(|ui| {
-                            ui.label("A");
-                            ab_changed |=
-                                ui.add(egui::DragValue::new(&mut self.ab_loop_a)).changed();
-                            if ui.button("now").clicked() {
-                                self.ab_loop_a = info.pos;
-                                ab_changed = true;
-                            }
-                            if ui.button("jump").clicked() {
-                                core.mpv_handler
-                                    .ipc(|b| b.seek(self.ab_loop_a))
-                                    .err_popup("Error jumping", modal);
-                            }
-                        });
-                        ui.horizontal(|ui| {
-                            ui.label("B");
-                            ab_changed |=
-                                ui.add(egui::DragValue::new(&mut self.ab_loop_b)).changed();
-                            if ui.button("now").clicked() {
-                                self.ab_loop_b = info.pos;
-                                ab_changed = true;
-                            }
-                            if ui.button("jump").clicked() {
-                                core.mpv_handler
-                                    .ipc(|b| b.seek(self.ab_loop_b))
-                                    .err_popup("Error jumping", modal);
-                            }
-                        });
-                        if ui.button("Set").clicked() || ab_changed {
-                            core.mpv_handler
-                                .ipc(|b| b.set_ab_loop(Some(self.ab_loop_a), Some(self.ab_loop_b)))
-                                .err_popup("Error setting A-B loop", modal);
-                        }
-                        if let Some((Some(a), Some(b))) = core.mpv_handler.ab_loop() {
-                            if ui.button("Unset").clicked() {
-                                core.mpv_handler
-                                    .ipc(|b| b.set_ab_loop(None, None))
-                                    .err_popup("Error unsetting A-B loop", modal);
-                            }
-                            ui.label(format!(
-                                "Current a-b loop\n{}-{}",
-                                FfmpegTimeFmt(a),
-                                FfmpegTimeFmt(b)
-                            ));
-                        }
-                    });
+                    self.time_label_context_menu(core, modal, ui, &info);
                 });
                 ui.style_mut().spacing.slider_width = ui.available_width();
                 let seekable = core
@@ -692,6 +644,62 @@ impl Ui {
             });
         self.filter_changed = false;
         core.song_change = false;
+    }
+
+    fn time_label_context_menu(
+        &mut self,
+        core: &mut Core,
+        modal: &mut ModalPopup,
+        ui: &mut egui::Ui,
+        info: &crate::mpv_handler::TimeInfo,
+    ) {
+        ui.menu_button("A-B loop", |ui| {
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+            let mut ab_changed = false;
+            ui.horizontal(|ui| {
+                ui.label("A");
+                ab_changed |= ui.add(egui::DragValue::new(&mut self.ab_loop_a)).changed();
+                if ui.button("now").clicked() {
+                    self.ab_loop_a = info.pos;
+                    ab_changed = true;
+                }
+                if ui.button("jump").clicked() {
+                    core.mpv_handler
+                        .ipc(|b| b.seek(self.ab_loop_a))
+                        .err_popup("Error jumping", modal);
+                }
+            });
+            ui.horizontal(|ui| {
+                ui.label("B");
+                ab_changed |= ui.add(egui::DragValue::new(&mut self.ab_loop_b)).changed();
+                if ui.button("now").clicked() {
+                    self.ab_loop_b = info.pos;
+                    ab_changed = true;
+                }
+                if ui.button("jump").clicked() {
+                    core.mpv_handler
+                        .ipc(|b| b.seek(self.ab_loop_b))
+                        .err_popup("Error jumping", modal);
+                }
+            });
+            if ui.button("Set").clicked() || ab_changed {
+                core.mpv_handler
+                    .ipc(|b| b.set_ab_loop(Some(self.ab_loop_a), Some(self.ab_loop_b)))
+                    .err_popup("Error setting A-B loop", modal);
+            }
+            if let Some((Some(a), Some(b))) = core.mpv_handler.ab_loop() {
+                if ui.button("Unset").clicked() {
+                    core.mpv_handler
+                        .ipc(|b| b.set_ab_loop(None, None))
+                        .err_popup("Error unsetting A-B loop", modal);
+                }
+                ui.label(format!(
+                    "Current a-b loop\n{}-{}",
+                    FfmpegTimeFmt(a),
+                    FfmpegTimeFmt(b)
+                ));
+            }
+        });
     }
 
     fn index_of_selected_song_in_filtered(&self, core: &Core) -> Option<usize> {
