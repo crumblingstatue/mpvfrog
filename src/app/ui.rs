@@ -7,7 +7,7 @@ use {
     super::{Core, LOG, ModalPopup, PlaylistBehavior},
     crate::{
         app::core::PlayArgs,
-        config::CustomDemuxerEntry,
+        config::{Config, CustomDemuxerEntry},
         ipc::Bridge,
         mpv_handler::ActivePtyInput,
         time_fmt::FfmpegTimeFmt,
@@ -63,6 +63,14 @@ pub struct Ui {
     selected_filtered_entry: Option<usize>,
     pub quit_requested: bool,
     playlist_scroll_to_y: Option<f32>,
+}
+
+impl Ui {
+    pub fn new(cfg: &Config) -> Self {
+        let mut this = Self::default();
+        this.configure(cfg);
+        this
+    }
 }
 
 #[derive(Default, PartialEq, Eq)]
@@ -186,7 +194,7 @@ impl Ui {
                         }
                         ui.separator();
                         if ui.button("📃 Open config file").clicked() {
-                            xdg_open_path(&crate::config::Config::path());
+                            xdg_open_path(&Config::path());
                         }
                     });
                 ui.separator();
@@ -730,7 +738,8 @@ impl Ui {
         }
     }
 
-    pub(crate) fn configure(&mut self) {
+    fn configure(&mut self, cfg: &Config) {
+        self.file_dialog.storage_mut().pinned_folders = cfg.pinned_folders.clone();
         self.file_dialog.config_mut().default_folder_icon = "📁".into();
         self.file_dialog.config_mut().device_icon = "💽".into();
         self.file_dialog.config_mut().labels.open_button = "📂 Open".into();

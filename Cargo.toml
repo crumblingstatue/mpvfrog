@@ -24,6 +24,7 @@ crossbeam-channel = "0.5.12"
 x11rb = "0.14"
 egui-file-dialog.version = "0.17.0"
 egui-file-dialog.default-features = false
+egui-file-dialog.features = ["serde"]
 egui_colors = "0.15.0"
 rand = "0.10.0"
 existing_instance = "0.1.0"

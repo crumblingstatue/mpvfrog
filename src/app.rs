@@ -106,8 +106,7 @@ impl App {
             }
         }
         core.start_scan();
-        let mut ui: ui::Ui = Default::default();
-        ui.configure();
+        let mut ui: ui::Ui = ui::Ui::new(&core.cfg);
         ui.recalc_filt_entries(&core);
         ui.apply_colorix_theme(core.cfg.theme.as_ref(), ctx);
         let tray_handle = match zbus::block_on(AppTray::establish()) {
@@ -186,6 +185,7 @@ impl App {
     pub fn save(&mut self, egui_ctx: &Context) {
         self.core.save_mpv_values_to_cfg();
         self.core.cfg.egui_zoom_factor = egui_ctx.zoom_factor();
+        self.core.cfg.pinned_folders = self.ui.file_dialog.storage_mut().pinned_folders.clone();
         let vec = serde_json::to_vec_pretty(&self.core.cfg).unwrap();
         std::fs::write(Config::path(), vec).unwrap();
     }

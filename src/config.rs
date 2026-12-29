@@ -2,6 +2,7 @@
 
 use {
     directories::ProjectDirs,
+    egui_file_dialog::PinnedFolder,
     enum_kinds::EnumKind,
     serde::{Deserialize, Deserializer, Serialize},
     std::{
@@ -44,6 +45,9 @@ pub struct Config {
     /// Excluded file extensions when scanning a folder
     #[serde(default = "default_excluded_globs")]
     pub excluded_globs: Vec<String>,
+    /// Pinned folders in the file dialog
+    #[serde(default)]
+    pub pinned_folders: Vec<PinnedFolder>,
 }
 
 fn default_zoom_factor() -> f32 {
@@ -78,6 +82,7 @@ impl Default for Config {
             egui_zoom_factor: default_zoom_factor(),
             window_size: default_window_size(),
             excluded_globs: default_excluded_globs(),
+            pinned_folders: Vec::new(),
         }
     }
 }

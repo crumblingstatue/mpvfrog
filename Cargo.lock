@@ -387,6 +387,7 @@ dependencies = [
  "directories",
  "dunce",
  "egui",
+ "serde",
  "sysinfo",
 ]
 
