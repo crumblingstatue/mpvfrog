@@ -77,6 +77,7 @@ pub const ICO_NEXT: &str = "⏭";
 
 enum FileDialogOp {
     LoadMusicFolder,
+    LoadPlaylistFile,
 }
 
 impl Ui {
@@ -109,6 +110,14 @@ impl Ui {
         if let Some(path) = self.file_dialog.take_picked() {
             match self.file_dialog.user_data::<FileDialogOp>() {
                 Some(FileDialogOp::LoadMusicFolder) => crate::app::open_folder(core, path),
+                Some(FileDialogOp::LoadPlaylistFile) => {
+                    match crate::app::load_playlist_file(core, path) {
+                        Ok(()) => {}
+                        Err(e) => {
+                            modal.error("Error loading playlist", e);
+                        }
+                    }
+                }
                 None => eprintln!("BUG: No operation!"),
             }
         }
@@ -127,6 +136,11 @@ impl Ui {
                     self.file_dialog.pick_directory();
                     self.file_dialog
                         .set_user_data(FileDialogOp::LoadMusicFolder);
+                }
+                if ui.add(Button::new("Load playlist file...")).clicked() {
+                    self.file_dialog.pick_file();
+                    self.file_dialog
+                        .set_user_data(FileDialogOp::LoadPlaylistFile);
                 }
                 if ui
                     .button("🔍 Focus song")

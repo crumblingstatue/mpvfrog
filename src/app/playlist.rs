@@ -1,5 +1,5 @@
 use {
-    crate::{config::Config, logln},
+    crate::{config::Config, logln, playlist::PlaylistDecl},
     globset::{Glob, GlobSetBuilder},
     std::{
         cmp::Ordering,
@@ -152,5 +152,19 @@ impl Playlist {
     }
     pub fn pos_of_path(&self, path: &Path) -> Option<usize> {
         self.iter().position(|item| item.path == path)
+    }
+
+    pub(crate) fn load_from_playlist_decl(&mut self, decl: &PlaylistDecl) -> anyhow::Result<()> {
+        for en in &decl.entries {
+            match &en.play {
+                crate::playlist::PlayCmd::Play(path) => {
+                    self.items.push(Item::new(path.into()));
+                }
+                crate::playlist::PlayCmd::Mix2(_, _) => {
+                    logln!("TODO: Mix2")
+                }
+            }
+        }
+        Ok(())
     }
 }

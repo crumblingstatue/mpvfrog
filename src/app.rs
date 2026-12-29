@@ -6,7 +6,9 @@ mod playlist_behavior;
 pub mod tray;
 pub mod ui;
 
+use crate::playlist::PlaylistDecl;
 pub use playlist_behavior::PlaylistBehavior;
+
 use {
     self::{
         core::Core,
@@ -306,4 +308,11 @@ impl App {
 pub(crate) fn open_folder(core: &mut Core, path: PathBuf) {
     core.cfg.music_folder = Some(path);
     core.start_scan();
+}
+
+pub(crate) fn load_playlist_file(core: &mut Core, path: PathBuf) -> anyhow::Result<()> {
+    let src = std::fs::read_to_string(path)?;
+    let decl = PlaylistDecl::parse(&src)?;
+    core.playlist.load_from_playlist_decl(&decl)?;
+    Ok(())
 }

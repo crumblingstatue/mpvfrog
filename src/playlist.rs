@@ -12,48 +12,53 @@
 
 /// A parsed playlist
 #[derive(Default, Debug, PartialEq)]
-struct PlaylistDecl {
+pub struct PlaylistDecl {
     /// Optional title of the playlist
-    title: Option<String>,
+    pub title: Option<String>,
     /// Optional root path from where songs are loaded from.
     ///
     /// If `None`, songs are loaded relative to the path of the playlist file
-    root: Option<String>,
+    pub root: Option<String>,
     /// A list of playlist entries
-    entries: Vec<PlaylistEntry>,
+    pub entries: Vec<PlaylistEntry>,
 }
 
 /// A parsed playlist entry
 #[derive(Debug, PartialEq)]
-struct PlaylistEntry {
+pub struct PlaylistEntry {
     /// Optional title of the entry.
     ///
     /// If `None`, a title will be generated based on the play command
-    title: Option<String>,
+    pub title: Option<String>,
     /// Describes how to play this entry
-    play: PlayCmd,
+    pub play: PlayCmd,
 }
 
 /// How to play a playlist entry
 #[derive(Debug, PartialEq)]
-enum PlayCmd {
+pub enum PlayCmd {
     /// Play a single song
     Play(String),
     /// Mix two songs together
     Mix2(String, String),
 }
 
-#[derive(Debug)]
-enum ParseError<'s> {
+#[derive(Debug, thiserror::Error)]
+pub enum ParseError {
+    #[error("Missing directive")]
     MissingDirective,
-    UnknownDirective(&'s str),
-    UnknownFun(&'s str),
+    #[error("Unknown directive '{0}'")]
+    UnknownDirective(String),
+    #[error("Unknown function '{0}'")]
+    UnknownFun(String),
+    #[error("Unterminated string literal")]
     UnterminatedString,
+    #[error("Missing play command")]
     MissingPlayCmd,
 }
 
 impl PlaylistDecl {
-    pub fn parse<'s>(src: &'s str) -> Result<Self, ParseError<'s>> {
+    pub fn parse(src: &str) -> Result<Self, ParseError> {
         let mut decl = Self::default();
 
         for line in src.lines() {
@@ -71,10 +76,7 @@ impl PlaylistDecl {
 }
 
 /// Processes a directive line, mutating `decl` based on it
-fn process_directive_line<'l>(
-    line: &'l str,
-    decl: &mut PlaylistDecl,
-) -> Result<(), ParseError<'l>> {
+fn process_directive_line(line: &str, decl: &mut PlaylistDecl) -> Result<(), ParseError> {
     let Some((directive, rest)) = line.split_once(|c: char| c.is_whitespace()) else {
         return Err(ParseError::MissingDirective);
     };
@@ -91,12 +93,12 @@ fn process_directive_line<'l>(
             let entry = parse_entry(rest)?;
             decl.entries.push(entry);
         }
-        _ => return Err(ParseError::UnknownDirective(directive)),
+        _ => return Err(ParseError::UnknownDirective(directive.to_string())),
     }
     Ok(())
 }
 
-fn parse_quote_string(src: &str) -> Result<&str, ParseError<'static>> {
+fn parse_quote_string(src: &str) -> Result<&str, ParseError> {
     enum Status {
         Init,
         Inside,
@@ -167,14 +169,12 @@ fn test_unescape_quote_string() {
     );
 }
 
-fn parse_entry<'s>(src: &'s str) -> Result<PlaylistEntry, ParseError<'s>> {
+fn parse_entry(src: &str) -> Result<PlaylistEntry, ParseError> {
     let mut title = None;
     let mut play_cmd = None;
     let mut fun_parser = FunParser::new(src);
     while let Some(result) = fun_parser.next_fun() {
-        eprintln!("FUNCTION");
         let Fun { name, mut args } = result?;
-        dbg!(name, &args);
         match name {
             "title" => title = Some(std::mem::take(&mut args[0])),
             "play" => play_cmd = Some(PlayCmd::Play(std::mem::take(&mut args[0]))),
@@ -184,7 +184,7 @@ fn parse_entry<'s>(src: &'s str) -> Result<PlaylistEntry, ParseError<'s>> {
                     std::mem::take(&mut args[1]),
                 ))
             }
-            _ => return Err(ParseError::UnknownFun(name)),
+            _ => return Err(ParseError::UnknownFun(name.to_string())),
         }
     }
     Ok(PlaylistEntry {
@@ -201,7 +201,7 @@ impl<'s> FunParser<'s> {
     fn new(src: &'s str) -> Self {
         Self { src }
     }
-    fn next_fun(&mut self) -> Option<Result<Fun<'s>, ParseError<'s>>> {
+    fn next_fun(&mut self) -> Option<Result<Fun<'s>, ParseError>> {
         // This is fine because we don't support nested function calls
         let open_paren = self.src.find('(')?;
         let close_paren = self.src.find(')')?;
