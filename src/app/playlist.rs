@@ -19,6 +19,8 @@ pub struct Item {
     pub path: PathBuf,
     // TODO: Cleaner code for mix2 playlist command
     pub second_path: Option<PathBuf>,
+    /// If `Some`, this shows up on the playlist instead of the path
+    pub title: Option<String>,
 }
 
 impl Item {
@@ -26,6 +28,14 @@ impl Item {
         Self {
             path,
             second_path: None,
+            title: None,
+        }
+    }
+
+    pub(crate) fn label(&self) -> String {
+        match &self.title {
+            Some(title) => title.clone(),
+            None => self.path.display().to_string(),
         }
     }
 }
@@ -193,6 +203,7 @@ impl Playlist {
                     self.items.push(Item {
                         path: path1.into(),
                         second_path: Some(path2.into()),
+                        title: en.title.clone(),
                     });
                 }
             }

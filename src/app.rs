@@ -236,12 +236,11 @@ impl App {
     }
 
     pub fn currently_playing_name(&self) -> Option<&str> {
-        self.core
-            .playlist
-            .get(self.core.selected_song)?
-            .path
-            .file_name()
-            .and_then(|name| name.to_str())
+        let item = self.core.playlist.get(self.core.selected_song)?;
+        match &item.title {
+            Some(title) => Some(title),
+            None => item.path.file_name().and_then(|name| name.to_str()),
+        }
     }
 
     pub(crate) fn update_tooltip(&mut self) {

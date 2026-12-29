@@ -331,7 +331,7 @@ impl Ui {
                     break;
                 };
                 let path = &item.path;
-                let re = ui.selectable_label(core.selected_song == i, path.display().to_string());
+                let re = ui.selectable_label(core.selected_song == i, item.label());
                 let mut play_with: Option<CustomDemuxerEntry> = None;
                 re.context_menu(|ui| {
                     ui.menu_button("Play as", |ui| {
