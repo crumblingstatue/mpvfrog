@@ -335,7 +335,8 @@ impl Ui {
             }
             for &i in &self.filtered_entries[range] {
                 let Some(item) = &core.playlist.get(i) else {
-                    ui.label("<oob index error>");
+                    // We assume it's OOB because playlist is too short for full range,
+                    // so we break
                     break;
                 };
                 let path = &item.path;
