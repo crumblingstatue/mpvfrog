@@ -167,6 +167,16 @@ impl Playlist {
         };
         Some(self.root_path.join(&sel_item.path))
     }
+    pub fn second_path_at_index(&self, index: usize) -> Option<PathBuf> {
+        let Some(sel_item) = &self.get(index) else {
+            logln!("play_selected_song: Dangling index: {index}");
+            return None;
+        };
+        sel_item
+            .second_path
+            .as_ref()
+            .map(|path| self.root_path.join(path))
+    }
 
     pub(crate) fn load_from_playlist_decl(
         &mut self,

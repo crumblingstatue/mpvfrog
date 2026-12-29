@@ -30,6 +30,12 @@ pub struct Core {
     pub(crate) played_path: Option<PathBuf>,
 }
 
+pub struct PlayArgs<'p> {
+    pub path: &'p Path,
+    pub second_path: Option<&'p Path>,
+    pub demuxer_en: Option<CustomDemuxerEntry>,
+}
+
 impl Core {
     pub(crate) fn start_scan(&mut self) {
         self.playlist.start_scan(&self.cfg);
@@ -44,18 +50,20 @@ impl Core {
             .iter()
             .find(|en| en.predicates.find_predicate_match(&path))
             .cloned();
-        self.play_song_with_demuxer(&path, demuxer_en, modal);
+        let second_path = self.playlist.second_path_at_index(self.selected_song);
+        let args = PlayArgs {
+            path: &path,
+            second_path: second_path.as_deref(),
+            demuxer_en,
+        };
+        self.play_song_with_demuxer(args, modal);
     }
-    pub(crate) fn play_song_with_demuxer(
-        &mut self,
-        path: &Path,
-        demuxer_en: Option<CustomDemuxerEntry>,
-        modal: &mut ModalPopup,
-    ) {
+    pub(crate) fn play_song_with_demuxer(&mut self, args: PlayArgs, modal: &mut ModalPopup) {
         self.save_mpv_values_to_cfg();
         self.user_stopped = false;
         self.played_path = Some(
-            path.strip_prefix(&self.playlist.root_path)
+            args.path
+                .strip_prefix(&self.playlist.root_path)
                 .unwrap()
                 .to_owned(),
         );
@@ -65,7 +73,7 @@ impl Core {
         let sock_path = sock_path().unwrap();
         let sock_arg = format!("--input-ipc-server={sock_path}");
         let mut mpv_args = vec![
-            path.as_ref(),
+            args.path.as_ref(),
             sock_arg.as_ref(),
             vol_arg.as_ref(),
             speed_arg.as_ref(),
@@ -73,11 +81,11 @@ impl Core {
         if !self.cfg.video {
             mpv_args.push("--no-video".as_ref());
         }
-        let demuxer = match &demuxer_en {
+        let demuxer = match &args.demuxer_en {
             Some(en) => {
                 mpv_args.remove(0);
                 mpv_args.extend(en.extra_mpv_args.iter().map(<_ as AsRef<OsStr>>::as_ref));
-                Some(CustomDemuxer::from_entry(en, path.as_ref()))
+                Some(CustomDemuxer::from_entry(en, args.path.as_ref()))
             }
             None => None,
         };
@@ -86,6 +94,10 @@ impl Core {
         if let Err(e) = self.mpv_handler.play_music("mpv", mpv_args, demuxer) {
             modal.error("Play error", format!("{e:?}"));
             self.playlist_behavior = PlaylistBehavior::Stop;
+        }
+        if let Some(second_path) = args.second_path {
+            self.mpv_handler
+                .ipc(|ipc| ipc.add_audio(second_path.to_str().unwrap()));
         }
     }
     pub fn play_prev(&mut self, modal: &mut ModalPopup) {

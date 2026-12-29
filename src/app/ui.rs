@@ -6,6 +6,7 @@ use {
     self::custom_demuxers_window::CustomDemuxersWindow,
     super::{Core, LOG, ModalPopup, PlaylistBehavior},
     crate::{
+        app::core::PlayArgs,
         config::CustomDemuxerEntry,
         ipc::Bridge,
         mpv_handler::ActivePtyInput,
@@ -354,7 +355,13 @@ impl Ui {
                 if let Some(demux) = play_with
                     && let Some(path) = core.playlist.path_at_index(i)
                 {
-                    core.play_song_with_demuxer(&path, Some(demux), modal);
+                    let second_path = core.playlist.second_path_at_index(i);
+                    let args = PlayArgs {
+                        path: &path,
+                        second_path: second_path.as_deref(),
+                        demuxer_en: Some(demux),
+                    };
+                    core.play_song_with_demuxer(args, modal);
                 }
                 if self.focus_on.is_some_and(|idx| idx == i) {
                     re.scroll_to_me(Some(Align::Center));
