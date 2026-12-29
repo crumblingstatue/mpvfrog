@@ -39,13 +39,7 @@ impl Core {
             logln!("play_selected_song: Dangling index: {index}");
             return None;
         };
-        match &self.cfg.music_folder {
-            Some(folder) => Some(folder.join(&sel_item.path)),
-            None => {
-                logln!("Can't play song, there is no music folder");
-                None
-            }
-        }
+        Some(self.playlist.root_path.join(&sel_item.path))
     }
     pub(crate) fn play_selected_song(&mut self, modal: &mut ModalPopup) {
         let Some(path) = self.path_of_song_at_playlist_index(self.selected_song) else {
@@ -67,9 +61,11 @@ impl Core {
     ) {
         self.save_mpv_values_to_cfg();
         self.user_stopped = false;
-        if let Some(music_folder) = &self.cfg.music_folder {
-            self.played_path = Some(path.strip_prefix(music_folder).unwrap().to_owned());
-        }
+        self.played_path = Some(
+            path.strip_prefix(&self.playlist.root_path)
+                .unwrap()
+                .to_owned(),
+        );
 
         let vol_arg = format!("--volume={}", self.cfg.volume);
         let speed_arg = format!("--speed={}", self.cfg.speed);

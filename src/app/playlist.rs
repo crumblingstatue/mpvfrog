@@ -10,17 +10,23 @@ use {
 
 #[derive(Default)]
 pub struct Playlist {
+    pub root_path: PathBuf,
     items: Vec<Item>,
     walkdir_recv: Option<std::sync::mpsc::Receiver<Vec<Item>>>,
 }
 
 pub struct Item {
     pub path: PathBuf,
+    // TODO: Cleaner code for mix2 playlist command
+    pub second_path: Option<PathBuf>,
 }
 
 impl Item {
     fn new(path: PathBuf) -> Self {
-        Self { path }
+        Self {
+            path,
+            second_path: None,
+        }
     }
 }
 
@@ -56,6 +62,7 @@ impl Playlist {
             }
         }
         let excluded_globs = globset_builder.build().unwrap();
+        self.root_path = music_folder.clone();
         std::thread::spawn(move || {
             let entries = WalkDir::new(&music_folder)
                 // Make sure we yield files before dirs
@@ -160,8 +167,11 @@ impl Playlist {
                 crate::playlist::PlayCmd::Play(path) => {
                     self.items.push(Item::new(path.into()));
                 }
-                crate::playlist::PlayCmd::Mix2(_, _) => {
-                    logln!("TODO: Mix2")
+                crate::playlist::PlayCmd::Mix2(path1, path2) => {
+                    self.items.push(Item {
+                        path: path1.into(),
+                        second_path: Some(path2.into()),
+                    });
                 }
             }
         }

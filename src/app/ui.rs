@@ -199,14 +199,7 @@ impl Ui {
                 }
             });
             ui.group(|ui| {
-                match &core.cfg.music_folder {
-                    Some(folder) => {
-                        ui.label(folder.display().to_string());
-                    }
-                    None => {
-                        ui.label("<none>");
-                    }
-                }
+                ui.label(core.playlist.root_path.display().to_string());
                 if ui.button("🔃").on_hover_text("Rescan (F5)").clicked()
                     || ui.input(|inp| inp.key_pressed(egui::Key::F5))
                 {
@@ -348,13 +341,13 @@ impl Ui {
                         }
                     });
                     if ui.button("Mix with current").clicked() {
-                        let full_path = core.cfg.music_folder.as_ref().unwrap().join(path);
+                        let full_path = core.playlist.root_path.join(path);
                         core.mpv_handler
                             .ipc(|b| b.add_audio(full_path.as_os_str().to_str().unwrap()))
                             .err_popup("Failed to add track", modal);
                     }
                     if ui.button("Copy full path").clicked() {
-                        let full_path = core.cfg.music_folder.as_ref().unwrap().join(path);
+                        let full_path = core.playlist.root_path.join(path);
                         ui.ctx().copy_text(full_path.to_string_lossy().into_owned());
                     }
                 });
