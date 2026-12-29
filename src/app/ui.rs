@@ -352,7 +352,7 @@ impl Ui {
                     }
                 });
                 if let Some(demux) = play_with
-                    && let Some(path) = core.path_of_song_at_playlist_index(i)
+                    && let Some(path) = core.playlist.path_at_index(i)
                 {
                     core.play_song_with_demuxer(&path, Some(demux), modal);
                 }

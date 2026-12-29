@@ -34,15 +34,8 @@ impl Core {
     pub(crate) fn start_scan(&mut self) {
         self.playlist.start_scan(&self.cfg);
     }
-    pub(crate) fn path_of_song_at_playlist_index(&self, index: usize) -> Option<PathBuf> {
-        let Some(sel_item) = &self.playlist.get(index) else {
-            logln!("play_selected_song: Dangling index: {index}");
-            return None;
-        };
-        Some(self.playlist.root_path.join(&sel_item.path))
-    }
     pub(crate) fn play_selected_song(&mut self, modal: &mut ModalPopup) {
-        let Some(path) = self.path_of_song_at_playlist_index(self.selected_song) else {
+        let Some(path) = self.playlist.path_at_index(self.selected_song) else {
             return;
         };
         let demuxer_en = self
