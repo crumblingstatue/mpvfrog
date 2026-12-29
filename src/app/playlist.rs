@@ -161,7 +161,12 @@ impl Playlist {
         self.iter().position(|item| item.path == path)
     }
 
-    pub(crate) fn load_from_playlist_decl(&mut self, decl: &PlaylistDecl) -> anyhow::Result<()> {
+    pub(crate) fn load_from_playlist_decl(
+        &mut self,
+        decl: &PlaylistDecl,
+        playlist_dir_path: &Path,
+    ) -> anyhow::Result<()> {
+        self.items.clear();
         for en in &decl.entries {
             match &en.play {
                 crate::playlist::PlayCmd::Play(path) => {
@@ -175,6 +180,11 @@ impl Playlist {
                 }
             }
         }
+        self.root_path = decl
+            .root
+            .as_ref()
+            .map(Into::into)
+            .unwrap_or(playlist_dir_path.to_path_buf());
         Ok(())
     }
 }
