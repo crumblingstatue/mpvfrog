@@ -12,6 +12,8 @@ use {
 pub struct Playlist {
     pub root_path: PathBuf,
     items: Vec<Item>,
+    /// Optional title
+    title: Option<String>,
     walkdir_recv: Option<std::sync::mpsc::Receiver<Vec<Item>>>,
 }
 
@@ -213,6 +215,14 @@ impl Playlist {
             .as_ref()
             .map(Into::into)
             .unwrap_or(playlist_dir_path.to_path_buf());
+        self.title = decl.title.clone();
         Ok(())
+    }
+
+    pub(crate) fn label(&self) -> String {
+        match &self.title {
+            Some(title) => title.clone(),
+            None => self.root_path.display().to_string(),
+        }
     }
 }

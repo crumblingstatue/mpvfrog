@@ -200,7 +200,7 @@ impl Ui {
                 }
             });
             ui.group(|ui| {
-                ui.label(core.playlist.root_path.display().to_string());
+                ui.label(core.playlist.label());
                 if ui.button("🔃").on_hover_text("Rescan (F5)").clicked()
                     || ui.input(|inp| inp.key_pressed(egui::Key::F5))
                 {
