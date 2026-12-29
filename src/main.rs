@@ -18,6 +18,7 @@ mod app;
 mod config;
 mod ipc;
 mod mpv_handler;
+mod playlist;
 mod rect_math;
 mod runner;
 mod time_fmt;
