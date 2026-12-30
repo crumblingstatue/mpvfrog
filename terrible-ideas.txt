@@ -1,0 +1,12 @@
+# Making mpv a persistent process (--idle)
+
+I wasted a whole day on this.
+There is no clean way to pipe data from demuxers into a persistent mpv process with
+this solution.
+You can't really replace the stdin of an already running child with another stdin.
+And even if you can clone the stdin handle, there might be leftover data that mpv
+didn't read from the previous song, which at worst can cause ear massage if the raw
+audio formats differ.
+There also doesn't seem to be a clean way to have anonymous pipes on linux that you can then
+just share with a child process through fd (`fd://` in mpv).
+mpv just doesn't find the fd if I try to share it with it.
