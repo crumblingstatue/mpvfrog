@@ -144,7 +144,7 @@ impl Ui {
                     self.file_dialog
                         .set_user_data(FileDialogOp::LoadMusicFolder);
                 }
-                if ui.add(Button::new("Load playlist file...")).clicked() {
+                if ui.add(Button::new("📃 Load playlist file...")).clicked() {
                     self.file_dialog.pick_file();
                     self.file_dialog
                         .set_user_data(FileDialogOp::LoadPlaylistFile);
