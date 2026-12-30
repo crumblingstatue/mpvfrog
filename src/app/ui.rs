@@ -119,7 +119,9 @@ impl Ui {
                 Some(FileDialogOp::LoadMusicFolder) => crate::app::open_folder(core, path),
                 Some(FileDialogOp::LoadPlaylistFile) => {
                     match crate::app::load_playlist_file(core, path) {
-                        Ok(()) => {}
+                        Ok(()) => {
+                            self.recalc_filt_entries(core);
+                        }
                         Err(e) => {
                             modal.error("Error loading playlist", e);
                         }
