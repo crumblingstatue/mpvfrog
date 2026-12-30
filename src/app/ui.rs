@@ -17,6 +17,7 @@ use {
     },
     color_theme_window::ColorThemeWindow,
     egui_colors::{Colorix, tokens::ThemeColor},
+    egui_file_dialog::{FileFilter, Filter},
     egui_sf2g::egui::{
         self, Align, Button, CentralPanel, ComboBox, Context, ScrollArea, TextEdit,
         scroll_area::ScrollSource,
@@ -726,6 +727,12 @@ impl Ui {
         self.file_dialog.config_mut().default_folder_icon = "📁".into();
         self.file_dialog.config_mut().device_icon = "💽".into();
         self.file_dialog.config_mut().labels.open_button = "📂 Open".into();
+        self.file_dialog.config_mut().file_filters.push(FileFilter {
+            id: egui::Id::unique("file_mfp"),
+            name: "Mpvfrog playlist".into(),
+            filter: Filter::new(|p: &Path| p.extension() == Some("mfp".as_ref())),
+        });
+        self.file_dialog.config_mut().default_file_filter = Some("Mpvfrog playlist".into());
     }
 }
 
