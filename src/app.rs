@@ -88,7 +88,7 @@ impl App {
             playlist: Playlist::default(),
             selected_song: 0,
             mpv_handler: MpvHandler::default(),
-            playlist_behavior: PlaylistBehavior::Continue,
+            playlist_behavior: PlaylistBehavior::RepeatPlaylist,
             user_stopped: true,
             song_change: false,
             played_path: None,

@@ -179,7 +179,8 @@ impl MpvHandler {
     }
     pub fn update(&mut self, modal: &mut ModalPopup) -> ControlFlow<()> {
         let Some(inner) = &mut self.inner else {
-            return ControlFlow::Break(());
+            // Not having mpv spawned is a normal thing (on startup), don't break playlist
+            return ControlFlow::Continue(());
         };
         if let Err(e) = inner.ipc_bridge.handle_responses() {
             modal.warn("Mpv IPC error", e);
