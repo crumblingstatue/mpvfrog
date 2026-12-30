@@ -12,16 +12,14 @@ use {
         mpv_handler::ActivePtyInput,
         time_fmt::FfmpegTimeFmt,
         util::{
-            egui_ext::EguiResponseExt as _,
-            result_ext::ResultModalExt as _,
-            str_ext::{StrExt as _, trim_lines},
+            egui_ext::EguiResponseExt as _, result_ext::ResultModalExt as _, str_ext::trim_lines,
         },
     },
     color_theme_window::ColorThemeWindow,
     egui_colors::{Colorix, tokens::ThemeColor},
     egui_sf2g::egui::{
         self, Align, Button, CentralPanel, ComboBox, Context, ScrollArea, TextEdit,
-        scroll_area::ScrollSource, text::CharIndex,
+        scroll_area::ScrollSource,
     },
     fuzzy_matcher::{FuzzyMatcher as _, skim::SkimMatcherV2},
     mpv_console_window::MpvConsoleWindow,
@@ -622,44 +620,15 @@ impl Ui {
                     .desired_width(f32::INFINITY)
                     .font(egui::TextStyle::Monospace)
                     .show(ui);
-                if out.response.clicked()
-                    && let Some(range) = out.cursor_range
-                {
-                    let l_cur = out.galley.layout_from_cursor(range.primary);
-                    let row = l_cur.row;
-                    // The little audio "handles" are at the beginning of lines,
-                    // so let's ignore the later columns, so the user doesn't accidentally
-                    // switch tracks when clicking lines that contain --aid bits
-                    if l_cur.column > CharIndex(18) {
-                        return;
-                    }
-                    if let Some(line) = core.mpv_handler.mpv_output().lines().nth(row)
-                        && let Some(range) = line.find_token_after("--aid=")
-                    {
-                        let track_num: u64 = line[range].parse().unwrap();
-                        let [ctrl, shift] =
-                            ui.input(|inp| [inp.modifiers.ctrl, inp.modifiers.shift]);
-                        if shift {
-                            core.mpv_handler.ipc(|b| b.mix_t1_with_track(track_num));
-                        } else if ctrl {
-                            if let Some(Err(e)) =
-                                core.mpv_handler.ipc(|b| b.remove_track(track_num))
-                            {
-                                modal.error("Error removing track", e);
-                            }
-                        } else {
-                            core.mpv_handler.ipc(|b| b.switch_to_track(track_num));
-                        }
-                    }
-                }
                 // Weird hack to make PTY interaction work even if the TextEdit was clicked.
                 // Normally, the `TextEdit` is interested in keyboard events even in the
                 // "immutable" mode, which is not what we want.
                 // But unconditionally surrendering focus also deselects, so we first check if
                 // nothing is being selected.
-                if out
-                    .cursor_range
-                    .is_none_or(|range| range.primary == range.secondary)
+                if ui.input(|inp| inp.pointer.primary_released())
+                    && out
+                        .cursor_range
+                        .is_none_or(|range| range.primary == range.secondary)
                 {
                     out.response.surrender_focus();
                 }

@@ -6,7 +6,7 @@ pub mod property;
 use {
     crate::{ipc::property::HrSeekValue, logln, util::result_ext::LogErrExt as _},
     anyhow::Context,
-    command::{AudioAdd, AudioRemove, Command, ObserveProperty, SetProperty},
+    command::{AudioAdd, Command, ObserveProperty, SetProperty},
     interprocess::local_socket::{
         GenericFilePath, Stream as LocalSocketStream, ToFsName, traits::Stream as _,
     },
@@ -206,21 +206,9 @@ impl Bridge {
         self.set_property::<property::HrSeek>(HrSeekValue::Yes)
     }
 
-    pub fn mix_t1_with_track(&mut self, track: u64) -> anyhow::Result<()> {
-        self.set_property::<property::LavfiComplex>(format!("[aid1] [aid{track}] amix [ao]"))?;
-        // We need precise seeks to avoid desync
-        self.set_property::<property::HrSeek>(HrSeekValue::Yes)?;
-        Ok(())
-    }
-
     pub(crate) fn switch_to_track(&mut self, id: u64) -> anyhow::Result<()> {
         self.set_property::<property::LavfiComplex>("".into())?;
         self.set_property::<property::Aid>(id)?;
-        Ok(())
-    }
-
-    pub(crate) fn remove_track(&mut self, track_num: u64) -> anyhow::Result<()> {
-        self.write_command(AudioRemove(track_num))?;
         Ok(())
     }
 

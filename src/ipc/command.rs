@@ -33,16 +33,6 @@ impl Command for AudioAdd<'_> {
     }
 }
 
-pub(super) struct AudioRemove(pub(super) u64);
-
-impl Command for AudioRemove {
-    type R = [serde_json::Value; 2];
-
-    fn json_values(&self) -> Self::R {
-        ["audio-remove".into(), self.0.into()]
-    }
-}
-
 #[derive(Serialize)]
 pub(super) struct CommandJson<T: Serialize> {
     command: T,
