@@ -6,7 +6,7 @@ use {
     self::custom_demuxers_window::CustomDemuxersWindow,
     super::{Core, LOG, ModalPopup, PlaylistBehavior},
     crate::{
-        app::core::PlayArgs,
+        app::{core::PlayArgs, load_playlist_file},
         config::{Config, CustomDemuxerEntry},
         ipc::Bridge,
         mpv_handler::ActivePtyInput,
@@ -117,16 +117,14 @@ impl Ui {
         if let Some(path) = self.file_dialog.take_picked() {
             match self.file_dialog.user_data::<FileDialogOp>() {
                 Some(FileDialogOp::LoadMusicFolder) => crate::app::open_folder(core, path),
-                Some(FileDialogOp::LoadPlaylistFile) => {
-                    match crate::app::load_playlist_file(core, path) {
-                        Ok(()) => {
-                            self.recalc_filt_entries(core);
-                        }
-                        Err(e) => {
-                            modal.error("Error loading playlist", e);
-                        }
+                Some(FileDialogOp::LoadPlaylistFile) => match load_playlist_file(core, path) {
+                    Ok(()) => {
+                        self.recalc_filt_entries(core);
                     }
-                }
+                    Err(e) => {
+                        modal.error("Error loading playlist", e);
+                    }
+                },
                 None => eprintln!("BUG: No operation!"),
             }
         }
@@ -209,10 +207,24 @@ impl Ui {
             });
             ui.group(|ui| {
                 ui.label(core.playlist.label());
-                if ui.button("🔃").on_hover_text("Rescan (F5)").clicked()
-                    || ui.input(|inp| inp.key_pressed(egui::Key::F5))
-                {
-                    core.start_scan();
+                match core.playlist.source_file() {
+                    Some(path) => {
+                        if ui.button("🔃").on_hover_text("Reload (F5)").clicked()
+                            || ui.input(|inp| inp.key_pressed(egui::Key::F5))
+                        {
+                            if let Err(e) = load_playlist_file(core, path.to_path_buf()) {
+                                modal.error("Error reloading playlist", e);
+                            }
+                            self.recalc_filt_entries(core);
+                        }
+                    }
+                    None => {
+                        if ui.button("🔃").on_hover_text("Rescan (F5)").clicked()
+                            || ui.input(|inp| inp.key_pressed(egui::Key::F5))
+                        {
+                            core.start_scan();
+                        }
+                    }
                 }
             });
             ui.label("🔎");

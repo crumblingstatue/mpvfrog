@@ -14,6 +14,8 @@ pub struct Playlist {
     items: Vec<Item>,
     /// Optional title
     title: Option<String>,
+    /// If this playlist is loaded from a file, this is the path to it
+    source_file: Option<PathBuf>,
     walkdir_recv: Option<std::sync::mpsc::Receiver<Vec<Item>>>,
 }
 
@@ -193,7 +195,7 @@ impl Playlist {
     pub(crate) fn load_from_playlist_decl(
         &mut self,
         decl: &PlaylistDecl,
-        playlist_dir_path: &Path,
+        source_path: PathBuf,
     ) -> anyhow::Result<()> {
         self.items.clear();
         for en in &decl.entries {
@@ -214,8 +216,9 @@ impl Playlist {
             .root
             .as_ref()
             .map(Into::into)
-            .unwrap_or(playlist_dir_path.to_path_buf());
+            .unwrap_or(source_path.parent().unwrap().to_path_buf());
         self.title = decl.title.clone();
+        self.source_file = Some(source_path);
         Ok(())
     }
 
@@ -224,5 +227,9 @@ impl Playlist {
             Some(title) => title.clone(),
             None => self.root_path.display().to_string(),
         }
+    }
+
+    pub fn source_file(&self) -> Option<&Path> {
+        self.source_file.as_deref()
     }
 }

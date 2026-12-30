@@ -312,7 +312,6 @@ pub(crate) fn open_folder(core: &mut Core, path: PathBuf) {
 pub(crate) fn load_playlist_file(core: &mut Core, path: PathBuf) -> anyhow::Result<()> {
     let src = std::fs::read_to_string(&path)?;
     let decl = PlaylistDecl::parse(&src)?;
-    core.playlist
-        .load_from_playlist_decl(&decl, path.parent().unwrap())?;
+    core.playlist.load_from_playlist_decl(&decl, path)?;
     Ok(())
 }
