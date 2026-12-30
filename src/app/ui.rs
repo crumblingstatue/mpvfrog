@@ -585,7 +585,6 @@ impl Ui {
                 if !complex.is_empty() {
                     ui.menu_button("🎛️ lavfi-complex filter active 🔽", |ui| {
                         ui.horizontal(|ui| {
-                            ui.label("🔹");
                             ui.code(complex);
                             if ui.button("🗑").on_hover_text("Remove").clicked() {
                                 remove = true;
