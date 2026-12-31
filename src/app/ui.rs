@@ -473,7 +473,7 @@ impl Ui {
             });
             ui.group(|ui| {
                 ui.label("⏩");
-                match core.mpv_handler.ipc(|b| b.observed.speed) {
+                match core.mpv_handler.ipc(|b| b.observed.speed).flatten() {
                     Some(mut speed) => {
                         ui.style_mut().spacing.slider_width = 160.0;
                         let re = ui.add(egui::Slider::new(&mut speed, 0.3..=2.0).max_decimals(2));
