@@ -50,6 +50,21 @@ where
     }
 }
 
+pub(super) struct CycleProperty<P>(PhantomData<P>);
+
+impl<P> Default for CycleProperty<P> {
+    fn default() -> Self {
+        Self(PhantomData)
+    }
+}
+
+impl<P: Property> Command for CycleProperty<P> {
+    type R = [&'static str; 2];
+    fn json_values(&self) -> Self::R {
+        ["cycle", P::NAME]
+    }
+}
+
 pub(super) struct PlaylistPrev;
 pub(super) struct PlaylistNext;
 

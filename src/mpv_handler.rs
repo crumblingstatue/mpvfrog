@@ -272,7 +272,8 @@ impl MpvHandler {
 
     pub fn paused(&self) -> bool {
         match &self.inner {
-            Some(inner) => inner.ipc_bridge.observed.paused,
+            // If paused property hasn't been observed yet, we just assume playback is paused
+            Some(inner) => inner.ipc_bridge.observed.paused.unwrap_or(true),
             None => true,
         }
     }

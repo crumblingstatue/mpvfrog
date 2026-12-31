@@ -4,7 +4,11 @@ mod command;
 pub mod property;
 
 use {
-    crate::{ipc::property::HrSeekValue, logln, util::result_ext::LogErrExt as _},
+    crate::{
+        ipc::{command::CycleProperty, property::HrSeekValue},
+        logln,
+        util::result_ext::LogErrExt as _,
+    },
     anyhow::Context,
     command::{AudioAdd, Command, ObserveProperty, SetProperty},
     interprocess::local_socket::{
@@ -25,13 +29,16 @@ pub enum IpcEvent {
 
 pub struct Bridge {
     ipc_stream: BufReader<LocalSocketStream>,
-    pub observed: Properties,
+    pub observed: ObservedProps,
     pub event_queue: VecDeque<IpcEvent>,
 }
 
+/// Observed properties from mpv
+///
+/// Each must be optional because the property might not have been observed yet
 #[derive(Default)]
-pub struct Properties {
-    pub paused: bool,
+pub struct ObservedProps {
+    pub paused: Option<bool>,
     pub volume: u8,
     pub volume_max: u8,
     pub speed: f64,
@@ -88,7 +95,7 @@ impl Bridge {
         self.write_command(ObserveProperty::<T>(PhantomData))
     }
     pub fn toggle_pause(&mut self) -> anyhow::Result<()> {
-        self.set_property::<property::Pause>(!self.observed.paused)?;
+        self.cycle_property::<property::Pause>()?;
         Ok(())
     }
     pub fn toggle_mute(&mut self) -> anyhow::Result<()> {
@@ -108,6 +115,9 @@ impl Bridge {
         P::Value: PropValue,
     {
         self.write_command(SetProperty::<P>(value))
+    }
+    pub fn cycle_property<P: Property>(&mut self) -> anyhow::Result<()> {
+        self.write_command(CycleProperty::<P>::default())
     }
     pub fn handle_responses(&mut self) -> anyhow::Result<()> {
         loop {
@@ -134,8 +144,8 @@ impl Bridge {
             Ok(map) => {
                 if let Some(event) = map.get("event") {
                     match event.as_str().unwrap() {
-                        "pause" => self.observed.paused = true,
-                        "unpause" => self.observed.paused = false,
+                        "pause" => self.observed.paused = Some(true),
+                        "unpause" => self.observed.paused = Some(false),
                         "property-change" => {
                             let name = map.get("name").unwrap().as_str().unwrap();
                             let Some(data) = map.get("data") else {
@@ -177,7 +187,7 @@ impl Bridge {
             property::PlaylistPos::NAME => self.observed.playlist_pos = data.as_u64()?,
             property::Seekable::NAME => self.observed.seekable = data.as_bool()?,
             property::Mute::NAME => self.observed.mute = data.as_bool()?,
-            property::Pause::NAME => self.observed.paused = data.as_bool()?,
+            property::Pause::NAME => self.observed.paused = Some(data.as_bool()?),
             property::HrSeek::NAME => self.observed.hr_seek = HrSeekValue::from_str(data.as_str()?),
             name => logln!("Unhandled property: {} = {}", name, data),
         }
