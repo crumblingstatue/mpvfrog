@@ -53,10 +53,13 @@ fn is_hidden(entry: &walkdir::DirEntry) -> bool {
 }
 
 impl Playlist {
-    pub fn start_scan(&mut self, cfg: &Config) {
+    pub fn start_folder_scan(&mut self, cfg: &Config) {
         let Some(music_folder) = cfg.music_folder.clone() else {
             return;
         };
+        // Since this is a folder, it doesn't have a title or source file
+        self.title = None;
+        self.source_file = None;
         self.items.clear();
         let skip_hidden = cfg.skip_hidden;
         let follow_symlinks = cfg.follow_symlinks;

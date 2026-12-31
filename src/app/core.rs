@@ -38,7 +38,7 @@ pub struct PlayArgs<'p> {
 
 impl Core {
     pub(crate) fn start_scan(&mut self) {
-        self.playlist.start_scan(&self.cfg);
+        self.playlist.start_folder_scan(&self.cfg);
     }
     pub(crate) fn play_selected_song(&mut self, modal: &mut ModalPopup) {
         let Some(path) = self.playlist.path_at_index(self.selected_song) else {
