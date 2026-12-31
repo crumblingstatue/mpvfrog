@@ -52,7 +52,7 @@ pub struct ObservedProps {
     pub playlist_pos: u64,
     pub playlist_count: u64,
     pub seekable: bool,
-    pub mute: bool,
+    pub mute: Option<bool>,
     pub hr_seek: HrSeekValue,
 }
 
@@ -99,7 +99,7 @@ impl Bridge {
         Ok(())
     }
     pub fn toggle_mute(&mut self) -> anyhow::Result<()> {
-        self.set_property::<property::Mute>(!self.observed.mute)?;
+        self.cycle_property::<property::Mute>()?;
         Ok(())
     }
     fn write_command<C: Command>(&mut self, command: C) -> anyhow::Result<()> {
@@ -186,7 +186,7 @@ impl Bridge {
             property::PlaylistCount::NAME => self.observed.playlist_count = data.as_u64()?,
             property::PlaylistPos::NAME => self.observed.playlist_pos = data.as_u64()?,
             property::Seekable::NAME => self.observed.seekable = data.as_bool()?,
-            property::Mute::NAME => self.observed.mute = data.as_bool()?,
+            property::Mute::NAME => self.observed.mute = Some(data.as_bool()?),
             property::Pause::NAME => self.observed.paused = Some(data.as_bool()?),
             property::HrSeek::NAME => self.observed.hr_seek = HrSeekValue::from_str(data.as_str()?),
             name => logln!("Unhandled property: {} = {}", name, data),

@@ -449,7 +449,7 @@ impl Ui {
                     .ipc(|b| (b.observed.volume, b.observed.volume_max, b.observed.mute))
                 {
                     Some((mut vol, vol_max, mute)) => {
-                        let label = if mute {
+                        let label = if mute.is_none_or(|m| m) {
                             "🔇"
                         } else {
                             volume_label(vol, vol_max)
