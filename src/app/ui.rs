@@ -448,7 +448,8 @@ impl Ui {
                     .mpv_handler
                     .ipc(|b| (b.observed.volume, b.observed.volume_max, b.observed.mute))
                 {
-                    Some((mut vol, vol_max, mute)) => {
+                    Some((vol, vol_max, mute)) => {
+                        let mut vol = vol.unwrap_or(0);
                         let label = if mute.is_none_or(|m| m) {
                             "🔇"
                         } else {

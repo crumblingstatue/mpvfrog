@@ -39,7 +39,7 @@ pub struct Bridge {
 #[derive(Default)]
 pub struct ObservedProps {
     pub paused: Option<bool>,
-    pub volume: u8,
+    pub volume: Option<u8>,
     pub volume_max: u8,
     pub speed: Option<f64>,
     pub duration: f64,
@@ -174,7 +174,7 @@ impl Bridge {
     fn handle_property_change(&mut self, name: &str, data: &serde_json::Value) -> Option<()> {
         match name {
             property::Speed::NAME => self.observed.speed = Some(data.as_f64()?),
-            property::Volume::NAME => self.observed.volume = data.as_f64()? as u8,
+            property::Volume::NAME => self.observed.volume = Some(data.as_f64()? as u8),
             property::VolumeMax::NAME => self.observed.volume_max = data.as_f64()? as u8,
             property::Duration::NAME => self.observed.duration = data.as_f64()?,
             property::TimePos::NAME => self.observed.time_pos = data.as_f64()?,

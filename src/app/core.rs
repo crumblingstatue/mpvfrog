@@ -127,7 +127,9 @@ impl Core {
 
     pub(super) fn save_mpv_values_to_cfg(&mut self) {
         self.mpv_handler.ipc(|b| {
-            self.cfg.volume = b.observed.volume;
+            if let Some(vol) = b.observed.volume {
+                self.cfg.volume = vol;
+            }
             if let Some(speed) = b.observed.speed {
                 self.cfg.speed = speed;
             }

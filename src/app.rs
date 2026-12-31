@@ -280,7 +280,7 @@ impl App {
     }
 
     pub(crate) fn update_volume(&mut self) {
-        if let Some(vol) = self.core.mpv_handler.ipc(|b| b.observed.volume) {
+        if let Some(vol) = self.core.mpv_handler.ipc(|b| b.observed.volume).flatten() {
             self.core.cfg.volume = vol;
         }
     }
