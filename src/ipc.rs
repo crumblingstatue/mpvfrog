@@ -5,7 +5,10 @@ pub mod property;
 
 use {
     crate::{
-        ipc::{command::CycleProperty, property::HrSeekValue},
+        ipc::{
+            command::CycleProperty,
+            property::{HrSeekValue, PropertySetObserved as _},
+        },
         logln,
         util::result_ext::LogErrExt as _,
     },
@@ -172,25 +175,34 @@ impl Bridge {
         }
     }
     fn handle_property_change(&mut self, name: &str, data: &serde_json::Value) -> Option<()> {
-        match name {
-            property::Speed::NAME => self.observed.speed = Some(data.as_f64()?),
-            property::Volume::NAME => self.observed.volume = Some(data.as_f64()? as u8),
-            property::VolumeMax::NAME => self.observed.volume_max = data.as_f64()? as u8,
-            property::Duration::NAME => self.observed.duration = data.as_f64()?,
-            property::TimePos::NAME => self.observed.time_pos = data.as_f64()?,
-            property::AbLoopA::NAME => self.observed.ab_loop_a = data.as_f64(),
-            property::AbLoopB::NAME => self.observed.ab_loop_b = data.as_f64(),
-            property::TrackListCount::NAME => self.observed.track_count = data.as_u64()? as u8,
-            property::LavfiComplex::NAME => self.observed.lavfi_complex = data.as_str()?.to_owned(),
-            property::LoopFile::NAME => self.observed.loop_file = data.as_str() == Some("inf"),
-            property::PlaylistCount::NAME => self.observed.playlist_count = data.as_u64()?,
-            property::PlaylistPos::NAME => self.observed.playlist_pos = data.as_u64()?,
-            property::Seekable::NAME => self.observed.seekable = data.as_bool()?,
-            property::Mute::NAME => self.observed.mute = Some(data.as_bool()?),
-            property::Pause::NAME => self.observed.paused = Some(data.as_bool()?),
-            property::HrSeek::NAME => self.observed.hr_seek = HrSeekValue::from_str(data.as_str()?),
-            name => logln!("Unhandled property: {} = {}", name, data),
+        macro_rules! match_props {
+            ($($prop:ident,)*) => {
+                match name {
+                    $(
+                        property::$prop::NAME => property::$prop::set_observed(data, &mut self.observed)?,
+                    )*
+                    name => logln!("Unhandled property: {} = {}", name, data),
+                }
+            };
         }
+        match_props!(
+            Speed,
+            Volume,
+            VolumeMax,
+            Duration,
+            TimePos,
+            AbLoopA,
+            AbLoopB,
+            TrackListCount,
+            LavfiComplex,
+            LoopFile,
+            PlaylistCount,
+            PlaylistPos,
+            Seekable,
+            Mute,
+            Pause,
+            HrSeek,
+        );
         Some(())
     }
     pub fn set_volume(&mut self, vol: u8) -> anyhow::Result<()> {

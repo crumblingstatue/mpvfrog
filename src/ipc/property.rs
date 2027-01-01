@@ -1,3 +1,5 @@
+use crate::ipc::ObservedProps;
+
 pub trait Property {
     const NAME: &'static str;
     type Value;
@@ -87,6 +89,108 @@ decl_properties! {
     PlaylistCount, "playlist-count", u64;
     Seekable, "seekable", bool;
     HrSeek, "hr-seek", HrSeekValue;
+}
+
+pub trait PropertySetObserved: Property {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()>;
+}
+
+impl PropertySetObserved for Speed {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.speed = Some(data.as_f64()?);
+        Some(())
+    }
+}
+
+impl PropertySetObserved for Volume {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.volume = Some(data.as_f64()? as u8);
+        Some(())
+    }
+}
+impl PropertySetObserved for VolumeMax {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.volume_max = data.as_f64()? as u8;
+        Some(())
+    }
+}
+impl PropertySetObserved for Duration {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.duration = data.as_f64()?;
+        Some(())
+    }
+}
+impl PropertySetObserved for TimePos {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.time_pos = data.as_f64()?;
+        Some(())
+    }
+}
+impl PropertySetObserved for AbLoopA {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.ab_loop_a = data.as_f64();
+        Some(())
+    }
+}
+impl PropertySetObserved for AbLoopB {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.ab_loop_b = data.as_f64();
+        Some(())
+    }
+}
+impl PropertySetObserved for TrackListCount {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.track_count = data.as_u64()? as u8;
+        Some(())
+    }
+}
+impl PropertySetObserved for LavfiComplex {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.lavfi_complex = data.as_str()?.to_owned();
+        Some(())
+    }
+}
+impl PropertySetObserved for LoopFile {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.loop_file = data.as_str() == Some("inf");
+        Some(())
+    }
+}
+impl PropertySetObserved for PlaylistCount {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.playlist_count = data.as_u64()?;
+        Some(())
+    }
+}
+impl PropertySetObserved for PlaylistPos {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.playlist_pos = data.as_u64()?;
+        Some(())
+    }
+}
+impl PropertySetObserved for Seekable {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.seekable = data.as_bool()?;
+        Some(())
+    }
+}
+impl PropertySetObserved for Mute {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.mute = Some(data.as_bool()?);
+        Some(())
+    }
+}
+impl PropertySetObserved for Pause {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.paused = Some(data.as_bool()?);
+        Some(())
+    }
+}
+impl PropertySetObserved for HrSeek {
+    fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
+        observed.hr_seek = HrSeekValue::from_str(data.as_str()?);
+        Some(())
+    }
 }
 
 #[derive(Default)]
