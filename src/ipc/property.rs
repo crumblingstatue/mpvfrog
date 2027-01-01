@@ -224,3 +224,24 @@ impl PropValue for HrSeekValue {
         s.into()
     }
 }
+
+for_each_ident::make!(
+    pub(crate) each_observable,
+    [
+        Speed,
+        Volume,
+        VolumeMax,
+        TimePos,
+        Duration,
+        AbLoopA,
+        AbLoopB,
+        TrackListCount,
+        LavfiComplex,
+        LoopFile,
+        PlaylistPos,
+        PlaylistCount,
+        Seekable,
+        Mute,
+        Pause,
+    ]
+);

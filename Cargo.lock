@@ -612,6 +612,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "for_each_ident"
+version = "0.1.0"
+source = "git+https://github.com/crumblingstatue/rust-for_each_ident.git#0a24b324604f7ee34cd39d473ab829fa065c9528"
+dependencies = [
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -985,6 +994,7 @@ dependencies = [
  "egui_system_font_frog",
  "enum-kinds",
  "existing_instance",
+ "for_each_ident",
  "fuzzy-matcher",
  "globset",
  "interprocess",

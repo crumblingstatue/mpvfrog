@@ -77,21 +77,12 @@ impl Bridge {
             observed: Default::default(),
             event_queue: Default::default(),
         };
-        this.observe_property::<property::Speed>()?;
-        this.observe_property::<property::Volume>()?;
-        this.observe_property::<property::VolumeMax>()?;
-        this.observe_property::<property::TimePos>()?;
-        this.observe_property::<property::Duration>()?;
-        this.observe_property::<property::AbLoopA>()?;
-        this.observe_property::<property::AbLoopB>()?;
-        this.observe_property::<property::TrackListCount>()?;
-        this.observe_property::<property::LavfiComplex>()?;
-        this.observe_property::<property::LoopFile>()?;
-        this.observe_property::<property::PlaylistPos>()?;
-        this.observe_property::<property::PlaylistCount>()?;
-        this.observe_property::<property::Seekable>()?;
-        this.observe_property::<property::Mute>()?;
-        this.observe_property::<property::Pause>()?;
+        macro_rules! observe_property {
+            ($prop:ident) => {
+                this.observe_property::<property::$prop>()?;
+            };
+        }
+        property::for_each_observable!(observe_property);
         Ok(this)
     }
     pub fn observe_property<T: Property>(&mut self) -> anyhow::Result<()> {
@@ -185,24 +176,7 @@ impl Bridge {
                 }
             };
         }
-        match_props!(
-            Speed,
-            Volume,
-            VolumeMax,
-            Duration,
-            TimePos,
-            AbLoopA,
-            AbLoopB,
-            TrackListCount,
-            LavfiComplex,
-            LoopFile,
-            PlaylistCount,
-            PlaylistPos,
-            Seekable,
-            Mute,
-            Pause,
-            HrSeek,
-        );
+        property::expand_each_observable!(match_props);
         Some(())
     }
     pub fn set_volume(&mut self, vol: u8) -> anyhow::Result<()> {
