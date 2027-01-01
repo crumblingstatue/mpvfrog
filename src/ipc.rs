@@ -77,12 +77,10 @@ impl Bridge {
             observed: Default::default(),
             event_queue: Default::default(),
         };
-        macro_rules! observe_property {
-            ($prop:ident) => {
-                this.observe_property::<property::$prop>()?;
-            };
-        }
-        property::for_each_observable!(observe_property);
+
+        property::for_each_observable!(|$prop| {
+            this.observe_property::<property::$prop>()?;
+        });
         Ok(this)
     }
     pub fn observe_property<T: Property>(&mut self) -> anyhow::Result<()> {
