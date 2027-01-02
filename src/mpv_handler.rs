@@ -118,10 +118,10 @@ impl MpvHandler {
         }
         let (mpv_pty, mpv_pts) = pty_process::blocking::open()?;
         let mut child = mpv_command.spawn(mpv_pts)?;
-        let attempts = 5;
         let ipc_bridge = 'connect: {
+            let attempts = 10;
             for i in 0..attempts {
-                std::thread::sleep(Duration::from_millis(100));
+                std::thread::sleep(Duration::from_millis(25));
                 match ipc::Bridge::connect() {
                     Ok(bridge) => break 'connect bridge,
                     Err(e) => {
