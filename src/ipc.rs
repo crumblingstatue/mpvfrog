@@ -34,6 +34,12 @@ pub struct Bridge {
     ipc_stream: BufReader<LocalSocketStream>,
     pub observed: ObservedProps,
     pub event_queue: VecDeque<IpcEvent>,
+    deferred_ops: Vec<DeferredOp>,
+}
+
+struct DeferredOp {
+    on_event: String,
+    fun: Box<dyn Fn(&mut Bridge) -> bool>,
 }
 
 /// Observed properties from mpv
@@ -76,6 +82,7 @@ impl Bridge {
             ipc_stream: BufReader::new(ipc_stream),
             observed: Default::default(),
             event_queue: Default::default(),
+            deferred_ops: Vec::new(),
         };
 
         property::for_each_observable!(|$prop| {
@@ -135,7 +142,18 @@ impl Bridge {
         match serde_json::from_str::<HashMap<&str, serde_json::Value>>(line) {
             Ok(map) => {
                 if let Some(event) = map.get("event") {
-                    match event.as_str().unwrap() {
+                    let event_name = event.as_str().unwrap();
+                    let mut deferred_ops = std::mem::take(&mut self.deferred_ops);
+                    deferred_ops.retain_mut(|op| {
+                        if op.on_event == event_name {
+                            let done = (op.fun)(self);
+                            !done
+                        } else {
+                            true
+                        }
+                    });
+                    std::mem::swap(&mut self.deferred_ops, &mut deferred_ops);
+                    match event_name {
                         "pause" => self.observed.paused = Some(true),
                         "unpause" => self.observed.paused = Some(false),
                         "property-change" => {
@@ -195,7 +213,16 @@ impl Bridge {
     }
     pub fn add_audio(&mut self, path: &str) -> anyhow::Result<()> {
         self.write_command(AudioAdd(path))?;
-        self.set_property::<property::LavfiComplex>("[aid1] [aid2] amix [ao]".into())?;
+        // Wait until we have 2 tracks to set lavfi-complex
+        self.defer_op("property-change", |this| {
+            if this.observed.track_count == 2 {
+                let _ =
+                    this.set_property::<property::LavfiComplex>("[aid1] [aid2] amix [ao]".into());
+                true
+            } else {
+                false
+            }
+        });
         // We need precise seeks to avoid desync
         self.set_property::<property::HrSeek>(HrSeekValue::Yes)
     }
@@ -215,5 +242,17 @@ impl Bridge {
     }
     pub fn playlist_next(&mut self) {
         let _ = self.write_command(command::PlaylistNext);
+    }
+    /// Defer an operation until an event occured
+    ///
+    /// The function returns true if it's done, and doesn't need to be called anymore
+    fn defer_op<F>(&mut self, on_event: &str, fun: F)
+    where
+        F: Fn(&mut Self) -> bool + 'static,
+    {
+        self.deferred_ops.push(DeferredOp {
+            on_event: on_event.into(),
+            fun: Box::new(fun),
+        });
     }
 }
