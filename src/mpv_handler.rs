@@ -103,13 +103,13 @@ impl MpvHandler {
         let (pty, pts) = pty_process::blocking::open()?;
         let mpv_pty = Arc::new(pty);
         let mut mpv_command = PtyCommand::new(mpv_cmd);
-        let (demuxer_pty, demux_pts) = pty_process::blocking::open()?;
-        let demuxer_pty = Arc::new(demuxer_pty);
         mpv_command = mpv_command.args(mpv_args);
         let mut demux = None;
         if let Some(demuxer) = custom_demuxer {
             logln!("Demuxer: {}, args: {:?}", demuxer.cmd, demuxer.args);
             self.demuxer_name = demuxer.name.clone();
+            let (demuxer_pty, demux_pts) = pty_process::blocking::open()?;
+            let demuxer_pty = Arc::new(demuxer_pty);
             let mut demux_child = PtyCommand::new(demuxer.cmd)
                 .args(demuxer.args)
                 .stdout(Stdio::piped())
