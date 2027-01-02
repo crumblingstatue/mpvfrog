@@ -579,19 +579,21 @@ impl Ui {
                 let s = if track_count == 1 { "" } else { "s" };
                 ui.label(format!("{track_count} active track{s}"));
             }
-            if let Some([playlist_count, playlist_pos]) = core
+            if let Some((playlist_count, playlist_pos)) = core
                 .mpv_handler
-                .ipc(|b| [b.observed.playlist_count, b.observed.playlist_pos])
+                .ipc(|b| (b.observed.playlist_count, b.observed.playlist_pos))
                 && playlist_count > 1
             {
                 ui.separator();
-                let pos = playlist_pos + 1;
-                ui.label(format!("mpv playlist: {pos}/{playlist_count}"));
-                if ui.button(ICO_PREV).clicked() {
-                    core.mpv_handler.ipc(Bridge::playlist_prev);
-                }
-                if ui.button(ICO_NEXT).clicked() {
-                    core.mpv_handler.ipc(Bridge::playlist_next);
+                if let Some(playlist_pos) = playlist_pos {
+                    let pos = playlist_pos + 1;
+                    ui.label(format!("mpv playlist: {pos}/{playlist_count}"));
+                    if ui.button(ICO_PREV).clicked() {
+                        core.mpv_handler.ipc(Bridge::playlist_prev);
+                    }
+                    if ui.button(ICO_NEXT).clicked() {
+                        core.mpv_handler.ipc(Bridge::playlist_next);
+                    }
                 }
             }
             if let Some(complex) = core.mpv_handler.ipc(|b| b.observed.lavfi_complex.as_str()) {

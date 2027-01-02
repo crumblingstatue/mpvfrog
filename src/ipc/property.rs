@@ -85,7 +85,7 @@ decl_properties! {
     Aid, "aid", u64;
     LoopFile, "loop-file", Option<&'static str>;
     TrackListCount, "track-list/count", u64;
-    PlaylistPos, "playlist-pos", u64;
+    PlaylistPos, "playlist-pos", Option<u64>;
     PlaylistCount, "playlist-count", u64;
     Seekable, "seekable", bool;
     HrSeek, "hr-seek", HrSeekValue;
@@ -164,7 +164,8 @@ impl PropertySetObserved for PlaylistCount {
 }
 impl PropertySetObserved for PlaylistPos {
     fn set_observed(data: &serde_json::Value, observed: &mut ObservedProps) -> Option<()> {
-        observed.playlist_pos = data.as_u64()?;
+        // If position is negative (-1), the playlist position is not set
+        observed.playlist_pos = data.as_i64().and_then(|pos| pos.try_into().ok());
         Some(())
     }
 }

@@ -52,7 +52,7 @@ pub struct ObservedProps {
     pub track_count: u8,
     pub lavfi_complex: String,
     pub loop_file: bool,
-    pub playlist_pos: u64,
+    pub playlist_pos: Option<u32>,
     pub playlist_count: u64,
     pub seekable: bool,
     pub mute: Option<bool>,
