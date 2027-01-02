@@ -22,9 +22,9 @@ use {
 };
 
 struct MpvHandlerInner {
-    child: PtyChildState,
+    mpv: PtyChildState,
     demux: Option<PtyChildState>,
-    ipc_bridge: ipc::Bridge,
+    ipc: ipc::Bridge,
 }
 
 enum PtyChildMsg {
@@ -150,16 +150,16 @@ impl MpvHandler {
         };
         let mpv_child = spawn_pty_child_reader(mpv_pty, mpv_child);
         self.inner = Some(MpvHandlerInner {
-            child: mpv_child,
+            mpv: mpv_child,
             demux,
-            ipc_bridge,
+            ipc: ipc_bridge,
         });
         Ok(())
     }
     pub fn stop_music(&mut self) {
         let Some(inner) = &mut self.inner else { return };
-        (&*inner.child.pty).write_all(b"q").unwrap();
-        inner.child.child.wait().unwrap();
+        (&*inner.mpv.pty).write_all(b"q").unwrap();
+        inner.mpv.child.wait().unwrap();
         'wait_demuxer: {
             if let Some(mut demux) = inner.demux.take() {
                 for i in 0..5 {
@@ -181,15 +181,15 @@ impl MpvHandler {
             // Not having mpv spawned is a normal thing (on startup), don't break playlist
             return ControlFlow::Continue(());
         };
-        if let Err(e) = inner.ipc_bridge.handle_responses() {
+        if let Err(e) = inner.ipc.handle_responses() {
             modal.warn("Mpv IPC error", e);
         }
-        match inner.child.child.try_wait() {
+        match inner.mpv.child.try_wait() {
             Ok(None) => {}
             Ok(Some(status)) => {
                 if !status.success() {
                     let mut remaining_data = Vec::new();
-                    let result = (&*inner.child.pty).read_to_end(&mut remaining_data);
+                    let result = (&*inner.mpv.pty).read_to_end(&mut remaining_data);
                     if let Err(e) = result {
                         logln!("Failed to read mpv pty: {e}");
                     }
@@ -213,7 +213,7 @@ impl MpvHandler {
             }
         }
         loop {
-            match inner.child.recv.try_recv() {
+            match inner.mpv.recv.try_recv() {
                 Ok(msg) => match msg {
                     PtyChildMsg::Read { buf, len } => {
                         self.mpv_term.feed(&buf[..len]);
@@ -253,7 +253,7 @@ impl MpvHandler {
     pub fn send_input(&mut self, s: &str) {
         let Some(inner) = &mut self.inner else { return };
         let mut pty = match self.active_pty_input {
-            ActivePtyInput::Mpv => &*inner.child.pty,
+            ActivePtyInput::Mpv => &*inner.mpv.pty,
             ActivePtyInput::Demuxer => match &inner.demux {
                 Some(demux) => &demux.pty,
                 None => {
@@ -272,7 +272,7 @@ impl MpvHandler {
     pub fn paused(&self) -> bool {
         match &self.inner {
             // If paused property hasn't been observed yet, we just assume playback is paused
-            Some(inner) => inner.ipc_bridge.observed.paused.unwrap_or(true),
+            Some(inner) => inner.ipc.observed.paused.unwrap_or(true),
             None => true,
         }
     }
@@ -280,24 +280,21 @@ impl MpvHandler {
         trim_lines(self.mpv_term.contents_to_string())
     }
     pub fn ab_loop(&self) -> Option<(Option<f64>, Option<f64>)> {
-        self.inner.as_ref().map(|inner| {
-            (
-                inner.ipc_bridge.observed.ab_loop_a,
-                inner.ipc_bridge.observed.ab_loop_b,
-            )
-        })
+        self.inner
+            .as_ref()
+            .map(|inner| (inner.ipc.observed.ab_loop_a, inner.ipc.observed.ab_loop_b))
     }
 
     pub(crate) fn time_info(&self) -> Option<TimeInfo> {
         self.inner.as_ref().map(|inner| TimeInfo {
-            pos: inner.ipc_bridge.observed.time_pos,
-            duration: inner.ipc_bridge.observed.duration,
+            pos: inner.ipc.observed.time_pos,
+            duration: inner.ipc.observed.duration,
         })
     }
 
     pub(crate) fn poll_event(&mut self) -> Option<IpcEvent> {
         match &mut self.inner {
-            Some(inner) => inner.ipc_bridge.event_queue.pop_front(),
+            Some(inner) => inner.ipc.event_queue.pop_front(),
             None => None,
         }
     }
@@ -313,7 +310,7 @@ impl MpvHandler {
         F: FnOnce(&'br mut ipc::Bridge) -> T,
     {
         match &mut self.inner {
-            Some(inner) => Some(fun(&mut inner.ipc_bridge)),
+            Some(inner) => Some(fun(&mut inner.ipc)),
             None => None,
         }
     }
@@ -322,7 +319,7 @@ impl MpvHandler {
         let Some(inner) = &mut self.inner else {
             return;
         };
-        let _ = inner.ipc_bridge.toggle_mute();
+        let _ = inner.ipc.toggle_mute();
     }
 }
 
