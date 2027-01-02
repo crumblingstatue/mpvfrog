@@ -99,9 +99,17 @@ impl Core {
             self.mpv_handler.ipc(|ipc| {
                 // Defer adding the second track to after first file is loaded
                 let second_path = second_path.to_path_buf();
-                ipc.defer_op("start-file", move |ipc| {
-                    let _ = ipc.add_audio(second_path.to_str().unwrap());
-                    true
+                ipc.defer_op("property-change", move |ipc| {
+                    // Looks like start-file event can be missed sometimes.
+                    // I have no idea why.
+                    // So as a workaround, we rely on the observed track count to know
+                    // that the file has been loaded.
+                    if ipc.observed.track_count == 1 {
+                        let _ = ipc.add_audio(second_path.to_str().unwrap());
+                        true
+                    } else {
+                        false
+                    }
                 });
             });
         }
