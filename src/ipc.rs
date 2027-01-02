@@ -152,6 +152,9 @@ impl Bridge {
                             true
                         }
                     });
+                    // Deferred operations might want to defer other operations, thus
+                    // pushing to the vec. Add them before swapping back.
+                    deferred_ops.append(&mut self.deferred_ops);
                     std::mem::swap(&mut self.deferred_ops, &mut deferred_ops);
                     match event_name {
                         "pause" => self.observed.paused = Some(true),
@@ -246,7 +249,7 @@ impl Bridge {
     /// Defer an operation until an event occured
     ///
     /// The function returns true if it's done, and doesn't need to be called anymore
-    fn defer_op<F>(&mut self, on_event: &str, fun: F)
+    pub fn defer_op<F>(&mut self, on_event: &str, fun: F)
     where
         F: Fn(&mut Self) -> bool + 'static,
     {
