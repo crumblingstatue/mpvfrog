@@ -21,7 +21,7 @@ use {
     },
 };
 
-struct MpvHandlerInner {
+struct MpvSpawned {
     mpv: PtyChildState,
     demux: Option<PtyChildState>,
     ipc: ipc::Bridge,
@@ -75,7 +75,7 @@ pub struct MpvHandler {
     /// Name of the demuxer command. This should be synchronized with the term, so the tab
     /// shows the same name as the command that produced the term output.
     pub demuxer_name: String,
-    inner: Option<MpvHandlerInner>,
+    spawned: Option<MpvSpawned>,
     pub active_pty_input: ActivePtyInput,
 }
 
@@ -149,7 +149,7 @@ impl MpvHandler {
             anyhow::bail!("Failed connect to mpv");
         };
         let mpv_child = spawn_pty_child_reader(mpv_pty, mpv_child);
-        self.inner = Some(MpvHandlerInner {
+        self.spawned = Some(MpvSpawned {
             mpv: mpv_child,
             demux,
             ipc: ipc_bridge,
@@ -157,7 +157,9 @@ impl MpvHandler {
         Ok(())
     }
     pub fn stop_music(&mut self) {
-        let Some(inner) = &mut self.inner else { return };
+        let Some(inner) = &mut self.spawned else {
+            return;
+        };
         (&*inner.mpv.pty).write_all(b"q").unwrap();
         inner.mpv.child.wait().unwrap();
         'wait_demuxer: {
@@ -174,10 +176,10 @@ impl MpvHandler {
                 logln!("Killed demuxer");
             }
         }
-        self.inner = None;
+        self.spawned = None;
     }
     pub fn update(&mut self, modal: &mut ModalPopup) -> ControlFlow<()> {
-        let Some(inner) = &mut self.inner else {
+        let Some(inner) = &mut self.spawned else {
             // Not having mpv spawned is a normal thing (on startup), don't break playlist
             return ControlFlow::Continue(());
         };
@@ -199,7 +201,7 @@ impl MpvHandler {
                         "Abnormal mpv termination",
                         format!("Mpv exited with status {status}\nStderr:\n{stderr}"),
                     );
-                    self.inner = None;
+                    self.spawned = None;
                     return ControlFlow::Break(());
                 }
             }
@@ -208,7 +210,7 @@ impl MpvHandler {
                     "Abnormal mpv termination",
                     format!("Error waiting on mpv: {e}"),
                 );
-                self.inner = None;
+                self.spawned = None;
                 return ControlFlow::Break(());
             }
         }
@@ -223,7 +225,7 @@ impl MpvHandler {
                     std::sync::mpsc::TryRecvError::Empty => break,
                     std::sync::mpsc::TryRecvError::Disconnected => {
                         logln!("Mpv channel disconnected!");
-                        self.inner = None;
+                        self.spawned = None;
                         return ControlFlow::Continue(());
                     }
                 },
@@ -251,7 +253,9 @@ impl MpvHandler {
     }
 
     pub fn send_input(&mut self, s: &str) {
-        let Some(inner) = &mut self.inner else { return };
+        let Some(inner) = &mut self.spawned else {
+            return;
+        };
         let mut pty = match self.active_pty_input {
             ActivePtyInput::Mpv => &*inner.mpv.pty,
             ActivePtyInput::Demuxer => match &inner.demux {
@@ -266,11 +270,11 @@ impl MpvHandler {
     }
 
     pub fn active(&self) -> bool {
-        self.inner.is_some()
+        self.spawned.is_some()
     }
 
     pub fn paused(&self) -> bool {
-        match &self.inner {
+        match &self.spawned {
             // If paused property hasn't been observed yet, we just assume playback is paused
             Some(inner) => inner.ipc.observed.paused.unwrap_or(true),
             None => true,
@@ -280,27 +284,27 @@ impl MpvHandler {
         trim_lines(self.mpv_term.contents_to_string())
     }
     pub fn ab_loop(&self) -> Option<(Option<f64>, Option<f64>)> {
-        self.inner
+        self.spawned
             .as_ref()
             .map(|inner| (inner.ipc.observed.ab_loop_a, inner.ipc.observed.ab_loop_b))
     }
 
     pub(crate) fn time_info(&self) -> Option<TimeInfo> {
-        self.inner.as_ref().map(|inner| TimeInfo {
+        self.spawned.as_ref().map(|inner| TimeInfo {
             pos: inner.ipc.observed.time_pos,
             duration: inner.ipc.observed.duration,
         })
     }
 
     pub(crate) fn poll_event(&mut self) -> Option<IpcEvent> {
-        match &mut self.inner {
+        match &mut self.spawned {
             Some(inner) => inner.ipc.event_queue.pop_front(),
             None => None,
         }
     }
 
     pub(crate) fn demuxer_active(&self) -> bool {
-        self.inner
+        self.spawned
             .as_ref()
             .is_some_and(|inner| inner.demux.is_some())
     }
@@ -309,14 +313,14 @@ impl MpvHandler {
     where
         F: FnOnce(&'br mut ipc::Bridge) -> T,
     {
-        match &mut self.inner {
+        match &mut self.spawned {
             Some(inner) => Some(fun(&mut inner.ipc)),
             None => None,
         }
     }
 
     pub(crate) fn toggle_mute(&mut self) {
-        let Some(inner) = &mut self.inner else {
+        let Some(inner) = &mut self.spawned else {
             return;
         };
         let _ = inner.ipc.toggle_mute();
@@ -334,7 +338,7 @@ impl Default for MpvHandler {
             mpv_term: Term::new(80),
             demux_term: Term::new(80),
             demuxer_name: String::new(),
-            inner: None,
+            spawned: None,
             active_pty_input: ActivePtyInput::Mpv,
         }
     }
