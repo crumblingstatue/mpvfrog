@@ -38,8 +38,9 @@ struct PtyChildState {
 }
 
 #[must_use]
-fn spawn_pty_child(pty: Arc<Pty>, child: Child) -> PtyChildState {
+fn spawn_pty_child(pty: Pty, child: Child) -> PtyChildState {
     let (msg_send, msg_recv) = std::sync::mpsc::channel();
+    let pty = Arc::new(pty);
     let pty_clone = pty.clone();
     std::thread::spawn(move || {
         let mut demux_buf = [0u8; _];
@@ -100,8 +101,6 @@ impl MpvHandler {
         self.mpv_term.reset();
         self.demux_term.reset();
         self.demuxer_name.clear();
-        let (pty, pts) = pty_process::blocking::open()?;
-        let mpv_pty = Arc::new(pty);
         let mut mpv_command = PtyCommand::new(mpv_cmd);
         mpv_command = mpv_command.args(mpv_args);
         let mut demux = None;
@@ -109,7 +108,6 @@ impl MpvHandler {
             logln!("Demuxer: {}, args: {:?}", demuxer.cmd, demuxer.args);
             self.demuxer_name = demuxer.name.clone();
             let (demuxer_pty, demux_pts) = pty_process::blocking::open()?;
-            let demuxer_pty = Arc::new(demuxer_pty);
             let mut demux_child = PtyCommand::new(demuxer.cmd)
                 .args(demuxer.args)
                 .stdout(Stdio::piped())
@@ -118,7 +116,8 @@ impl MpvHandler {
             mpv_command = mpv_command.stdin(demux_child.stdout.take().unwrap());
             demux = Some(spawn_pty_child(demuxer_pty, demux_child));
         }
-        let mut child = mpv_command.spawn(pts)?;
+        let (mpv_pty, mpv_pts) = pty_process::blocking::open()?;
+        let mut child = mpv_command.spawn(mpv_pts)?;
         let attempts = 5;
         let ipc_bridge = 'connect: {
             for i in 0..attempts {
@@ -128,7 +127,7 @@ impl MpvHandler {
                     Err(e) => {
                         if let Some(status) = child.try_wait()? {
                             let mut stderr = Vec::new();
-                            let result = (&*mpv_pty).read_to_end(&mut stderr);
+                            let result = (&mpv_pty).read_to_end(&mut stderr);
                             if let Err(e) = result {
                                 logln!("Failed to read mpv pty: {e}");
                             }
