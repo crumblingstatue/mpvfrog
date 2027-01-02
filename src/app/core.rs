@@ -99,7 +99,7 @@ impl Core {
             self.mpv_handler.ipc(|ipc| {
                 // Defer adding the second track to after first file is loaded
                 let second_path = second_path.to_path_buf();
-                ipc.defer_op("file-loaded", move |ipc| {
+                ipc.defer_op("start-file", move |ipc| {
                     let _ = ipc.add_audio(second_path.to_str().unwrap());
                     true
                 });
