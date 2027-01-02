@@ -101,7 +101,7 @@ impl MpvHandler {
         self.demux_term.reset();
         self.demuxer_name.clear();
         let (pty, pts) = pty_process::blocking::open()?;
-        let pty = Arc::new(pty);
+        let mpv_pty = Arc::new(pty);
         let mut mpv_command = PtyCommand::new(mpv_cmd);
         let (demuxer_pty, demux_pts) = pty_process::blocking::open()?;
         let demuxer_pty = Arc::new(demuxer_pty);
@@ -128,7 +128,7 @@ impl MpvHandler {
                     Err(e) => {
                         if let Some(status) = child.try_wait()? {
                             let mut stderr = Vec::new();
-                            let result = (&*pty).read_to_end(&mut stderr);
+                            let result = (&*mpv_pty).read_to_end(&mut stderr);
                             if let Err(e) = result {
                                 logln!("Failed to read mpv pty: {e}");
                             }
@@ -149,7 +149,7 @@ impl MpvHandler {
             }
             anyhow::bail!("Failed connect to mpv");
         };
-        let mpv_child = spawn_pty_child(pty, child);
+        let mpv_child = spawn_pty_child(mpv_pty, child);
         self.inner = Some(MpvHandlerInner {
             child: mpv_child,
             demux,
