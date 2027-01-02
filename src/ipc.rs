@@ -146,7 +146,7 @@ impl Bridge {
                             };
                             if self.handle_property_change(name, data).is_none() {
                                 logln!(
-                                    "Failed to change property `{name}`: Type mismatch. Got {data}"
+                                    "Property change handle error `{name}`: Type mismatch. Got {data}"
                                 );
                             }
                         }
