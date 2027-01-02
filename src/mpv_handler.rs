@@ -55,7 +55,7 @@ fn spawn_pty_child(pty: Arc<Pty>, child: Child) -> PtyChildState {
                     }
                 }
                 Err(e) => {
-                    logln!("Demuxer pty read error: {}", e);
+                    logln!("Pty read error: {}", e);
                     return;
                 }
             }
