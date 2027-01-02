@@ -38,7 +38,7 @@ struct PtyChildState {
 }
 
 #[must_use]
-fn spawn_pty_child(pty: Pty, child: Child) -> PtyChildState {
+fn spawn_pty_child_reader(pty: Pty, child: Child) -> PtyChildState {
     let (msg_send, msg_recv) = std::sync::mpsc::channel();
     let pty = Arc::new(pty);
     let pty_clone = pty.clone();
@@ -114,7 +114,7 @@ impl MpvHandler {
                 .spawn(demux_pts)
                 .context("Failed to spawn demuxer")?;
             mpv_command = mpv_command.stdin(demux_child.stdout.take().unwrap());
-            demux = Some(spawn_pty_child(demuxer_pty, demux_child));
+            demux = Some(spawn_pty_child_reader(demuxer_pty, demux_child));
         }
         let (mpv_pty, mpv_pts) = pty_process::blocking::open()?;
         let mut child = mpv_command.spawn(mpv_pts)?;
@@ -148,7 +148,7 @@ impl MpvHandler {
             }
             anyhow::bail!("Failed connect to mpv");
         };
-        let mpv_child = spawn_pty_child(mpv_pty, child);
+        let mpv_child = spawn_pty_child_reader(mpv_pty, child);
         self.inner = Some(MpvHandlerInner {
             child: mpv_child,
             demux,
