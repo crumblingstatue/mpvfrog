@@ -117,7 +117,7 @@ impl MpvHandler {
             demux = Some(spawn_pty_child_reader(demuxer_pty, demux_child));
         }
         let (mpv_pty, mpv_pts) = pty_process::blocking::open()?;
-        let mut child = mpv_command.spawn(mpv_pts)?;
+        let mut mpv_child = mpv_command.spawn(mpv_pts)?;
         let ipc_bridge = 'connect: {
             let attempts = 10;
             for i in 0..attempts {
@@ -125,7 +125,7 @@ impl MpvHandler {
                 match ipc::Bridge::connect() {
                     Ok(bridge) => break 'connect bridge,
                     Err(e) => {
-                        if let Some(status) = child.try_wait()? {
+                        if let Some(status) = mpv_child.try_wait()? {
                             let mut stderr = Vec::new();
                             let result = (&mpv_pty).read_to_end(&mut stderr);
                             if let Err(e) = result {
@@ -148,7 +148,7 @@ impl MpvHandler {
             }
             anyhow::bail!("Failed connect to mpv");
         };
-        let mpv_child = spawn_pty_child_reader(mpv_pty, child);
+        let mpv_child = spawn_pty_child_reader(mpv_pty, mpv_child);
         self.inner = Some(MpvHandlerInner {
             child: mpv_child,
             demux,
